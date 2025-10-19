@@ -8,7 +8,6 @@ import traceback
 from pathlib import Path
 import logging
 from .gpu_utils import get_device, is_gpu_available, clear_gpu_cache, get_memory_info
-from .model_cache import get_cached_model, cache_model
 from .performance_optimizer import optimize_model_loading, optimize_inference, enable_torch_optimizations
 
 # Set up logging
@@ -36,14 +35,6 @@ class BLIP2Wrapper:
         if self._available is False:
             print("--- [BLIP-2] Model explicitly marked as unavailable. Aborting. ---")
             return False
-        
-        # Check cache first
-        cached_model = get_cached_model("blip2")
-        if cached_model is not None:
-            print("--- [BLIP-2] Using cached model ---")
-            self._model = cached_model
-            self._available = True
-            return True
             
         if self._model is not None and self._processor is not None:
             print("--- [BLIP-2] Model already loaded. Skipping. ---")

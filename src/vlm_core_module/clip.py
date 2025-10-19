@@ -82,6 +82,10 @@ class CLIPWrapper:
                 "a birthday cake",
                 "a dessert on a plate",
                 "food on a table",
+                "a flower bouquet",
+                "flowers in a vase",
+                "a floral arrangement",
+                "roses and flowers",
                 "a building with windows",
                 "a house with a garden",
                 "a landscape with trees",
@@ -169,6 +173,59 @@ class CLIPWrapper:
                     parts.append(best_base)
                 caption = ", ".join(parts)
                 return caption[0].upper() + caption[1:]
+
+            # Flower/bouquet template
+            if "flower" in best_domain or "bouquet" in best_domain or "floral" in best_domain or "roses" in best_domain:
+                flower_types = [
+                    "roses",
+                    "tulips",
+                    "lilies",
+                    "mixed flowers",
+                    "white flowers",
+                    "pink flowers",
+                    "red flowers",
+                ]
+                arrangements = [
+                    "a bouquet",
+                    "a floral arrangement",
+                    "flowers in a vase",
+                    "a flower arrangement",
+                ]
+                styles = [
+                    "wrapped in paper",
+                    "with greenery",
+                    "with baby's breath",
+                    "tied with a ribbon",
+                    "in a decorative wrap",
+                ]
+                colors = [
+                    "white and green",
+                    "pink and white",
+                    "red and white",
+                    "pastel colors",
+                    "vibrant colors",
+                ]
+                
+                arr, sc_arr = self._best_match(image_features, arrangements, clip)
+                ftype, sc_ftype = self._best_match(image_features, flower_types, clip)
+                style, sc_style = self._best_match(image_features, styles, clip)
+                col, sc_col = self._best_match(image_features, colors, clip)
+                
+                parts = []
+                if include(sc_arr, 0.20):
+                    parts.append(arr)
+                if include(sc_ftype, 0.22):
+                    parts.append(f"of {ftype}")
+                if include(sc_style, 0.18):
+                    parts.append(style)
+                if include(sc_col, 0.18):
+                    parts.append(f"in {col}")
+                
+                if parts:
+                    caption = ", ".join(parts)
+                    return caption[0].upper() + caption[1:]
+                else:
+                    return "A floral arrangement"
 
             # Sports/cyclist/person template
             if "cyclist" in best_domain or "bicycle" in best_domain or "runner" in best_domain or "person" in best_domain or "walking" in best_domain or "sitting" in best_domain or "jogging" in best_domain:

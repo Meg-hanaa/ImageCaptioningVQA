@@ -1,0 +1,122 @@
+{
+  "dataset_constraints": {
+    "coco": [
+      "everyday objects",
+      "common scenes",
+      "people",
+      "animals",
+      "food",
+      "furniture",
+      "vehicles",
+      "indoor scenes",
+      "outdoor scenes",
+      "sports",
+      "nature"
+    ],
+    "medical": [
+      "chest x-rays",
+      "ct scans",
+      "mri images",
+      "medical equipment",
+      "anatomy",
+      "organs",
+      "bones",
+      "medical procedures",
+      "healthcare",
+      "diagnosis"
+    ],
+    "vqa": [
+      "visual question answering",
+      "image understanding",
+      "objects",
+      "colors",
+      "numbers",
+      "locations",
+      "actions",
+      "relationships"
+    ],
+    "flickr30k": [
+      "photography",
+      "people",
+      "activities",
+      "outdoor scenes",
+      "indoor scenes",
+      "events",
+      "emotions",
+      "social situations"
+    ]
+  },
+  "object_categories": {
+    "animals": [
+      "dog", "cat", "bird", "horse", "cow", "sheep", "elephant", "lion", "tiger",
+      "bear", "wolf", "fox", "rabbit", "squirrel", "deer", "fish", "snake"
+    ],
+    "vehicles": [
+      "car", "truck", "bus", "motorcycle", "bicycle", "airplane", "boat", "train",
+      "van", "taxi", "ambulance", "fire truck", "police car"
+    ],
+    "indoor_objects": [
+      "chair", "table", "sofa", "bed", "lamp", "television", "computer", "phone",
+      "book", "bottle", "cup", "plate", "fork", "knife", "spoon"
+    ],
+    "food": [
+      "pizza", "sandwich", "cake", "apple", "banana", "orange", "bread", "cheese",
+      "meat", "vegetables", "fruit", "pasta", "rice", "soup"
+    ]
+  },
+  "impossible_combinations": [
+    {
+      "terms": ["ct scan", "dog"],
+      "reason": "CT scans are medical imaging for humans, not animals",
+      "severity": "high"
+    },
+    {
+      "terms": ["x-ray", "outdoor scene"],
+      "reason": "X-rays are typically medical imaging, not outdoor photography",
+      "severity": "medium"
+    },
+    {
+      "terms": ["mri", "food"],
+      "reason": "MRI images are medical scans of human anatomy",
+      "severity": "high"
+    },
+    {
+      "terms": ["surgical instruments", "birthday party"],
+      "reason": "Surgical instruments don't belong in social settings",
+      "severity": "high"
+    },
+    {
+      "terms": ["stethoscope", "restaurant"],
+      "reason": "Medical equipment doesn't belong in dining settings",
+      "severity": "medium"
+    }
+  ],
+  "contextual_rules": {
+    "medical_context": {
+      "required_terms": ["medical", "clinical", "anatomy", "diagnosis", "treatment"],
+      "prohibited_terms": ["party", "celebration", "vacation", "entertainment"]
+    },
+    "outdoor_context": {
+      "required_terms": ["nature", "sky", "ground", "weather", "environment"],
+      "prohibited_terms": ["x-ray", "ct scan", "mri", "surgical"]
+    },
+    "indoor_context": {
+      "required_terms": ["room", "furniture", "interior", "house", "building"],
+      "prohibited_terms": ["ct scan", "x-ray", "medical procedure"]
+    }
+  },
+  "hallucination_patterns": {
+    "overconfident_claims": [
+      "definitely", "clearly", "obviously", "must be", "has to be",
+      "without doubt", "certainly", "absolutely", "undoubtedly"
+    ],
+    "medical_hallucinations": [
+      "ct scan shows", "x-ray reveals", "mri indicates", "medical imaging of",
+      "radiological examination", "diagnostic imaging"
+    ],
+    "impossible_actions": [
+      "flying car", "talking animal", "walking tree", "singing building",
+      "dancing mountain", "swimming desert"
+    ]
+  }
+}

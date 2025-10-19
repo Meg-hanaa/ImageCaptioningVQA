@@ -315,9 +315,79 @@ class CLIPWrapper:
             return f"An image (CLIP error: {e})"
 
     def answer_question(self, image: Image.Image, question: str) -> str:
-        """Answer question using CLIP (placeholder implementation)"""
+        """Answer question using CLIP zero-shot classification"""
         if not self.available:
             return "I cannot answer questions (CLIP not available)"
 
-        # Simple question answering based on image content
-        return "This is a placeholder answer from CLIP model"
+        try:
+            import clip
+            question_lower = question.lower()
+            print(f"[CLIP VQA] Question: {question}")
+            
+            # Handle color questions
+            if "color" in question_lower or "colour" in question_lower:
+                color_options = [
+                    "white", "black", "red", "blue", "green", "yellow", 
+                    "pink", "purple", "orange", "brown", "gray", "cream",
+                    "gold", "silver", "beige"
+                ]
+                
+                # Preprocess image
+                image_input = self.preprocess(image).unsqueeze(0).to(self.device)
+                
+                # Create text prompts
+                text_prompts = [f"a photo with {color} color" for color in color_options]
+                text_tokens = clip.tokenize(text_prompts).to(self.device)
+                
+                # Get similarities
+                with torch.no_grad():
+                    image_features = self.model.encode_image(image_input)
+                    text_features = self.model.encode_text(text_tokens)
+                    
+                    # Normalize
+                    image_features = image_features / image_features.norm(dim=-1, keepdim=True)
+                    text_features = text_features / text_features.norm(dim=-1, keepdim=True)
+                    
+                    # Calculate similarity
+                    similarity = (100.0 * image_features @ text_features.T).softmax(dim=-1)
+                
+                best_idx = similarity.argmax().item()
+                best_color = color_options[best_idx]
+                confidence = similarity[0][best_idx].item()
+                
+                if confidence > 0.15:
+                    answer = f"{best_color.capitalize()}"
+                    print(f"[CLIP VQA] Answer: {answer} (confidence: {confidence:.2f})")
+                    return answer
+                else:
+                    answer = "I cannot determine the specific color with confidence. Please use BLIP-2 for better color analysis."
+                    print(f"[CLIP VQA] Answer: {answer}")
+                    return answer
+            
+            # Handle yes/no questions
+            elif question_lower.startswith(("is ", "are ", "does ", "do ", "can ", "has ", "have ")):
+                answer = "CLIP cannot answer yes/no questions reliably. Please use BLIP-2 or LLaVA for question answering."
+                print(f"[CLIP VQA] Answer: {answer}")
+                return answer
+            
+            # Handle "what" questions
+            elif "what" in question_lower:
+                answer = "CLIP cannot answer 'what' questions. Please use BLIP-2 or LLaVA for detailed image understanding."
+                print(f"[CLIP VQA] Answer: {answer}")
+                return answer
+            
+            # Handle "how many" questions
+            elif "how many" in question_lower:
+                answer = "CLIP cannot count objects. Please use BLIP-2 or LLaVA for counting questions."
+                print(f"[CLIP VQA] Answer: {answer}")
+                return answer
+            
+            else:
+                answer = "CLIP is designed for image classification, not question answering. Please use BLIP-2 or LLaVA for VQA tasks."
+                print(f"[CLIP VQA] Answer: {answer}")
+                return answer
+                
+        except Exception as e:
+            answer = f"Error answering question with CLIP: {str(e)}. Please use BLIP-2 or LLaVA instead."
+            print(f"[CLIP VQA] Error: {answer}")
+            return answer

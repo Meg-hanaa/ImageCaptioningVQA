@@ -196,10 +196,15 @@ class BLIP2Wrapper:
             
             logger.info(f"Answering question: {question}")
             
+            # BLIP-2 VQA: Use a prompt that encourages short answers
+            # Format: "Question: {question} Short answer:"
+            formatted_question = f"Question: {question.strip()} Short answer:"
+            logger.info(f"Formatted prompt: '{formatted_question}'")
+            
             # Process the image and question
             inputs = self._processor(
                 images=image,
-                text=question,
+                text=formatted_question,
                 return_tensors="pt"
             ).to(self.device)
             
@@ -226,13 +231,38 @@ class BLIP2Wrapper:
             
             # Decode and clean up the output
             answer = self._processor.decode(outputs[0], skip_special_tokens=True)
+            logger.info(f"Raw answer from model: '{answer}'")
             
-            # Remove the question if it's included in the answer
-            if answer.lower().startswith(question.lower()):
-                answer = answer[len(question):].strip()
+            # Remove the prompt if it's echoed in the answer
+            if formatted_question.lower() in answer.lower():
+                # Find where the prompt ends and answer begins
+                idx = answer.lower().find(formatted_question.lower())
+                if idx != -1:
+                    answer = answer[idx + len(formatted_question):].strip()
+                    logger.info(f"After removing prompt: '{answer}'")
             
-            logger.info(f"Answer: {answer}")
-            return answer.strip()
+            # Clean up common artifacts
+            answer = answer.strip()
+            
+            # Remove common prefixes
+            for prefix in ["answer:", "a:", "the answer is", "it is"]:
+                if answer.lower().startswith(prefix):
+                    answer = answer[len(prefix):].strip()
+                    break
+            
+            # Handle empty answer
+            if not answer or len(answer.strip()) == 0:
+                logger.warning("Empty answer after cleaning, returning raw output")
+                answer = self._processor.decode(outputs[0], skip_special_tokens=True)
+                if not answer or len(answer.strip()) == 0:
+                    return "[Model generated empty response]"
+            
+            # Capitalize first letter
+            if answer and len(answer) > 0:
+                answer = answer[0].upper() + answer[1:] if len(answer) > 1 else answer.upper()
+            
+            logger.info(f"Final answer: '{answer}'")
+            return answer
             
         except Exception as e:
             error_msg = f"Error answering question: {str(e)}"

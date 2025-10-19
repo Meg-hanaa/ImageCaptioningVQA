@@ -67,11 +67,12 @@ class SimpleImageAnalyzer:
         if "size" in question_lower or "dimension" in question_lower:
             return f"The image is {analysis['width']}x{analysis['height']} pixels in {analysis['orientation']} format."
         
-        elif "color" in question_lower:
-            return f"This is a {analysis['color_type']} image."
+        elif "color" in question_lower or "colour" in question_lower:
+            # Simple Analyzer cannot identify objects, so give honest answer
+            return f"I cannot identify specific objects or their colors. This is a {analysis['color_type']} image. Please use BLIP-2 or LLaVA for detailed color analysis."
         
-        elif "what" in question_lower:
-            return f"I can see a {analysis['orientation']} {analysis['color_type']} image, but I need more advanced analysis to identify specific objects."
+        elif "what" in question_lower or "how many" in question_lower or "where" in question_lower:
+            return f"I cannot identify objects or answer content questions. Please use BLIP-2 or LLaVA for detailed image understanding."
         
         else:
-            return f"This is a {analysis['orientation']} {analysis['color_type']} image. I can analyze basic properties but need more advanced models for detailed content analysis."
+            return f"Simple Analyzer can only provide basic image properties (size, format). For content questions, please use BLIP-2 or LLaVA models."

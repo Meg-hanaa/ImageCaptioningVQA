@@ -8,10 +8,10 @@ import json
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Any, Tuple
-from collections import defaultdict
+from typing import Dict, List, Any, Optional
 import warnings
 warnings.filterwarnings("ignore")
+from PIL import Image
 
 # Add src directory to path for both script execution contexts
 # Get the directory where this script is located
@@ -149,14 +149,18 @@ class ComprehensiveEvaluator:
         }
 
     def calculate_vqa_accuracy(self, predictions: List[str], ground_truths: List[str]) -> Dict[str, float]:
-        """Calculate VQA accuracy metrics"""
-        if len(predictions) != len(ground_truths):
-            return {"error": "Prediction and ground truth count mismatch"}
+        """Calculate VQA accuracy metrics (truncates to min length if mismatched)"""
+        n = min(len(predictions), len(ground_truths))
+        if n == 0:
+            return {"total_samples": 0.0, "exact_accuracy": 0.0, "partial_accuracy": 0.0, "exact_matches": 0.0, "partial_matches": 0.0}
+
+        preds = predictions[:n]
+        gts = ground_truths[:n]
 
         correct = 0
         exact_matches = 0
 
-        for pred, gt in zip(predictions, ground_truths):
+        for pred, gt in zip(preds, gts):
             pred_lower = pred.lower().strip()
             gt_lower = gt.lower().strip()
 
@@ -168,13 +172,13 @@ class ComprehensiveEvaluator:
             if gt_lower in pred_lower or any(word in pred_lower for word in gt_lower.split()):
                 correct += 1
 
-        total = len(predictions)
+        total = float(n)
         return {
             "total_samples": total,
-            "exact_accuracy": exact_matches / total,
-            "partial_accuracy": correct / total,
-            "exact_matches": exact_matches,
-            "partial_matches": correct
+            "exact_accuracy": float(exact_matches) / total,
+            "partial_accuracy": float(correct) / total,
+            "exact_matches": float(exact_matches),
+            "partial_matches": float(correct)
         }
 
     def run_captioning_evaluation(self, model_name: str = "blip2", dataset: str = "coco", num_samples: int = 100):
@@ -294,7 +298,9 @@ class ComprehensiveEvaluator:
             for example in examples[:50]:  # Limit to 50 for faster evaluation
                 try:
                     # Use model to complete/analyze sentence
-                    prediction = self.model_selector.answer_question(None, example["generated_sentence"], model_name)
+                    # Provide a placeholder image for APIs requiring an image
+                    placeholder_img = Image.new('RGB', (1, 1), color=(0, 0, 0))
+                    prediction = self.model_selector.answer_question(placeholder_img, example["generated_sentence"], model_name)
                     predictions.append(prediction)
                 except:
                     predictions.append(example["generated_sentence"])
@@ -310,7 +316,8 @@ class ComprehensiveEvaluator:
             for example in examples[:20]:  # Limit to 20 for faster evaluation
                 try:
                     # Generate caption
-                    caption = self.model_selector.generate_caption(None, model_name) or example["image_description"]
+                    placeholder_img = Image.new('RGB', (1, 1), color=(0, 0, 0))
+                    caption = self.model_selector.generate_caption(placeholder_img, model_name) or example["image_description"]
                     captions.append(caption)
                 except:
                     captions.append(example["image_description"])
@@ -327,12 +334,15 @@ class ComprehensiveEvaluator:
         else:
             return {"error": "No predictions generated for bias analysis"}
 
-    def run_full_evaluation_suite(self, models: List[str] = None, datasets: List[str] = None):
+    def run_full_evaluation_suite(self, models: Optional[List[str]] = None, datasets: Optional[List[str]] = None):
         """Run the complete evaluation pipeline"""
         if models is None:
             models = ["blip2", "clip"]
         if datasets is None:
             datasets = ["coco", "vqa_v2"]
+        # Ensure for type checkers these are non-None lists
+        assert models is not None
+        assert datasets is not None
 
         print("🚀 COMPREHENSIVE EVALUATION PIPELINE")
         print("=" * 80)

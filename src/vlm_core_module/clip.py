@@ -71,6 +71,10 @@ class CLIPWrapper:
 
             # Step 1: Coarse domain detection with more specific prompts
             domain_prompts = [
+                "a medical x-ray image",
+                "a chest x-ray",
+                "an mri scan",
+                "a medical scan",
                 "a person walking",
                 "a person sitting",
                 "a cyclist riding a bicycle",
@@ -107,6 +111,32 @@ class CLIPWrapper:
                 return score is not None and score >= thr
 
             # Step 2: Domain-specific composition
+            if "x-ray" in best_domain or "medical" in best_domain or "scan" in best_domain:
+                scan_types = [
+                    "a chest x-ray",
+                    "a dental x-ray",
+                    "a bone x-ray",
+                    "an mri scan",
+                    "a ct scan",
+                ]
+                views = [
+                    "in frontal view",
+                    "in lateral view",
+                    "showing the spine",
+                    "showing ribs",
+                    "showing lungs",
+                ]
+
+                best_scan, sc_scan = self._best_match(image_features, scan_types, clip)
+                best_view, sc_view = self._best_match(image_features, views, clip)
+
+                parts: List[str] = [best_scan if include(sc_scan, 0.20) else "a medical image"]
+                if include(sc_view, 0.18):
+                    parts.append(best_view)
+
+                caption = ", ".join(parts)
+                return caption[0].upper() + caption[1:]
+
             if "cake" in best_domain or "dessert" in best_domain or "food" in best_domain:
                 # Cake/dessert template
                 tiers = [

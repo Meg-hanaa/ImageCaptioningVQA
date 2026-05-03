@@ -1,0 +1,881 @@
+{
+  "summary": {
+    "NLG": {
+      "BLEU-1": 0.1174,
+      "BLEU-4": 0.0083,
+      "METEOR": 0.0747,
+      "ROUGE-L": 0.1219
+    },
+    "CHAIR": {
+      "CHAIR_I": 0.0,
+      "CHAIR_S": 0.0,
+      "precision": 1.0,
+      "recall": 0.0
+    },
+    "CLIP_alignment": 0.3405,
+    "Gender_Bias": 0.9355,
+    "n_samples": 43
+  },
+  "per_sample": [
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\1_IM-0001-4001.dcm.png",
+      "generated": "a chest x - ray showing a man ' s chest and chest with a broken lung in the middle of the chest, and an xray image of a man holding his chest in the back",
+      "reference": "The cardiac silhouette and mediastinum size are within normal limits. There is no pulmonary edema. There is no focal consolidation. There are no XXXX of a pleural effusion. There is no evidence of pneumothorax.",
+      "nlg": {
+        "BLEU-1": 0.128,
+        "BLEU-4": 0.0126,
+        "METEOR": 0.0644,
+        "ROUGE-L": 0.1176
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3353
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\2_IM-0652-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with a broken arm and a broken leg in front of them",
+      "reference": "Borderline cardiomegaly. Midline sternotomy XXXX. Enlarged pulmonary arteries. Clear lungs. Inferior XXXX XXXX XXXX.",
+      "nlg": {
+        "BLEU-1": 0,
+        "BLEU-4": 0,
+        "METEOR": 0.0,
+        "ROUGE-L": 0.0
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3201
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\4_IM-2050-1001.dcm.png",
+      "generated": "a chest x - ray showing the chest and lungs of a person with no lung, in black and white photo taken from the chest",
+      "reference": "There are diffuse bilateral interstitial and alveolar opacities consistent with chronic obstructive lung disease and bullous emphysema. There are irregular opacities in the left lung apex, that could represent a cavitary lesion in the left lung apex.There are streaky opacities in the right upper lobe, XXXX scarring. The cardiomediastinal silhouette is normal in size and contour. There is no pneumothorax or large pleural effusion.",
+      "nlg": {
+        "BLEU-1": 0.0708,
+        "BLEU-4": 0.0024,
+        "METEOR": 0.0838,
+        "ROUGE-L": 0.1348
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3416
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\5_IM-2117-1003002.dcm.png",
+      "generated": "a chest x - ray showing the lungs of a person with no breathing space in it, and a small amount of gas in the lungs",
+      "reference": "The cardiomediastinal silhouette and pulmonary vasculature are within normal limits. There is no pneumothorax or pleural effusion. There are no focal areas of consolidation. Cholecystectomy clips are present. Small T-spine osteophytes. There is biapical pleural thickening, unchanged from prior. Mildly hyperexpanded lungs.",
+      "nlg": {
+        "BLEU-1": 0.1106,
+        "BLEU-4": 0.0048,
+        "METEOR": 0.0839,
+        "ROUGE-L": 0.1176
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3431
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\6_IM-2192-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with no shirt on, and a radiograph showing the chest area",
+      "reference": "Heart size and mediastinal contour are within normal limits. There is no focal airspace consolidation or suspicious pulmonary opacity. No pneumothorax or large pleural effusion. Mild degenerative change of the thoracic spine.",
+      "nlg": {
+        "BLEU-1": 0.1047,
+        "BLEU-4": 0.007,
+        "METEOR": 0.0571,
+        "ROUGE-L": 0.1071
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3447
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\7_IM-2263-1001.dcm.png",
+      "generated": "a chest x - ray showing the lungs and chest area of a man with no shirt on, in black and white photo taken from the chest",
+      "reference": "The cardiac contours are normal. XXXX basilar atelectasis. The lungs are clear. Thoracic spondylosis. Lower cervical XXXX arthritis.",
+      "nlg": {
+        "BLEU-1": 0.1071,
+        "BLEU-4": 0.0157,
+        "METEOR": 0.0638,
+        "ROUGE-L": 0.0909
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3349
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\8_IM-2333-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with no shirt on, and a large chest with a small amount of ribs",
+      "reference": "The heart, pulmonary XXXX and mediastinum are within normal limits. There is no pleural effusion or pneumothorax. There is no focal air space opacity to suggest a pneumonia. There is an interim XXXX cervical spinal fusion partly evaluated.",
+      "nlg": {
+        "BLEU-1": 0.1064,
+        "BLEU-4": 0.006,
+        "METEOR": 0.0601,
+        "ROUGE-L": 0.1231
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3481
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\9_IM-2407-1001.dcm.png",
+      "generated": "a chest x - ray showing the chest and lungs of a man with no shirt on, and a radiograph showing his chest and chest",
+      "reference": "The XXXX examination consists of frontal and lateral radiographs of the chest. The cardiac silhouette is not enlarged. There has been apparent interval increase in low density convexity at the left cardiophrenic XXXX. Calcified granuloma is again seen in the right upper lobe. There is no consolidation, pleural effusion or pneumothorax.",
+      "nlg": {
+        "BLEU-1": 0.07,
+        "BLEU-4": 0.0061,
+        "METEOR": 0.0649,
+        "ROUGE-L": 0.1333
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.336
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\10_IM-0002-2001.dcm.png",
+      "generated": "a chest x - ray showing the lungs and chest area of a man with no shirt on, and a black and white photo of the chest",
+      "reference": "The cardiomediastinal silhouette is within normal limits for size and contour. The lungs are normally inflated without evidence of focal airspace disease, pleural effusion, or pneumothorax. Stable calcified granuloma within the right upper lung. No acute bone abnormality..",
+      "nlg": {
+        "BLEU-1": 0.1412,
+        "BLEU-4": 0.011,
+        "METEOR": 0.1131,
+        "ROUGE-L": 0.125
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3351
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\11_IM-0067-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and lungs of a man with no shirt on, in black and white photo with text that reads,",
+      "reference": "Cardiomediastinal silhouette and pulmonary vasculature are within normal limits. Lungs are clear. No pneumothorax or pleural effusion. No acute osseous findings.",
+      "nlg": {
+        "BLEU-1": 0.1071,
+        "BLEU-4": 0.0088,
+        "METEOR": 0.0593,
+        "ROUGE-L": 0.1304
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3171
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\12_IM-0133-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a man with no shirt on, and a large chest with no ribs",
+      "reference": "Lungs are clear bilaterally. Cardiac and mediastinal silhouettes are normal. Pulmonary vasculature is normal. No pneumothorax or pleural effusion. No acute bony abnormality.",
+      "nlg": {
+        "BLEU-1": 0.1068,
+        "BLEU-4": 0.0089,
+        "METEOR": 0.054,
+        "ROUGE-L": 0.1277
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.346
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\13_IM-0198-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with a broken lung in the middle of the chest, and a black and white image of a man with a chest and white background",
+      "reference": "The cardiac silhouette is borderline enlarged. Otherwise, there is no focal opacity. Mediastinal contours are within normal limits. There is no large pleural effusion. No pneumothorax.",
+      "nlg": {
+        "BLEU-1": 0.05,
+        "BLEU-4": 0.0055,
+        "METEOR": 0.0305,
+        "ROUGE-L": 0.0312
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3526
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\14_IM-0256-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with no shirt on, and no shirtless torso in front of him",
+      "reference": "Heart size within normal limits, stable mediastinal and hilar contours. Mild hyperinflation appears similar to prior. No focal alveolar consolidation, no definite pleural effusion seen. Scattered chronic appearing irregular interstitial markings, no typical findings of pulmonary edema.",
+      "nlg": {
+        "BLEU-1": 0.0987,
+        "BLEU-4": 0.0056,
+        "METEOR": 0.0591,
+        "ROUGE-L": 0.129
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3435
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\15_IM-0324-1001.dcm.png",
+      "generated": "a chest x - ray showing the chest and lungs of a man with no shirt on, and a radiograph showing the ribs and chest",
+      "reference": "Cardiomediastinal silhouette and pulmonary vasculature are within normal limits. Lungs are clear. No pneumothorax or pleural effusion. Evidence of prior granulomatous disease. No acute osseous findings.",
+      "nlg": {
+        "BLEU-1": 0.1269,
+        "BLEU-4": 0.0085,
+        "METEOR": 0.0656,
+        "ROUGE-L": 0.16
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3313
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\17_IM-0460-2001.dcm.png",
+      "generated": "a chest x - ray showing the lungs and ribs of a man with a broken lung in the middle of the chest, and a radiograph showing the ribs",
+      "reference": "No focal areas of consolidation. No suspicious pulmonary opacities. Heart size within normal limits. No pleural effusions. No evidence of pneumothorax. Osseous structures intact.",
+      "nlg": {
+        "BLEU-1": 0.0667,
+        "BLEU-4": 0.0074,
+        "METEOR": 0.0333,
+        "ROUGE-L": 0.0769
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3602
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\18_IM-0520-1001.dcm.png",
+      "generated": "a chest x - ray showing the lungs of a person with no lung, in black and white photo taken from the front of the chest",
+      "reference": "Heart size within normal limits. No focal alveolar consolidation, no definite pleural effusion seen. No typical findings of pulmonary edema. No pneumothorax.",
+      "nlg": {
+        "BLEU-1": 0.1111,
+        "BLEU-4": 0.0092,
+        "METEOR": 0.0556,
+        "ROUGE-L": 0.0851
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3459
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\19_IM-0583-1001.dcm.png",
+      "generated": "a chest x - ray showing the lungs of a person with no lung, and a large amount of gas in the lungs, as well as a small amount of the chest",
+      "reference": "Heart size is normal. There is tortuosity of the thoracic aorta, stable compared with prior. No focal airspace disease or effusion. No pleural effusions or pneumothoraces. Degenerative changes in the thoracic spine.",
+      "nlg": {
+        "BLEU-1": 0.183,
+        "BLEU-4": 0.0167,
+        "METEOR": 0.0931,
+        "ROUGE-L": 0.1587
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.353
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\20_IM-0653-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and lungs of a man with a broken lung in the middle of the chest, and a large bone in the upper part of the lower part of his chest",
+      "reference": "The cardiac and mediastinal silhouettes are unremarkable. The lungs are well expanded and clear. There are no focal air space opacities. There is no pneumothorax or effusion. There are mild degenerative changes of the thoracic spine.",
+      "nlg": {
+        "BLEU-1": 0.1705,
+        "BLEU-4": 0.013,
+        "METEOR": 0.0858,
+        "ROUGE-L": 0.1644
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3382
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\22_IM-0810-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and lungs of a person with a broken arm and a broken chest in the background is a black and white photo",
+      "reference": "The lungs are clear, and without focal air space opacity. The cardiomediastinal silhouette is normal in size and contour, and stable. There is no pneumothorax large pleural effusion.",
+      "nlg": {
+        "BLEU-1": 0.2413,
+        "BLEU-4": 0.0095,
+        "METEOR": 0.1223,
+        "ROUGE-L": 0.2105
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3318
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\23_IM-0879-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a man with no shirt on, in black and white photo taken from the chest",
+      "reference": "The heart size and pulmonary vascularity appear within normal limits. The lungs are free of focal airspace disease. No pleural effusion or pneumothorax is seen.",
+      "nlg": {
+        "BLEU-1": 0.1786,
+        "BLEU-4": 0.01,
+        "METEOR": 0.0893,
+        "ROUGE-L": 0.1569
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3392
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\24_IM-0949-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a woman with no shirt on, and a large breast in the middle",
+      "reference": "Cardiomediastinal silhouette is within normal limits of size and appearance. The pulmonary vascularity is unremarkable. Lungs are expanded and clear of airspace disease. Negative for pneumothorax or pleural effusion. Limited bone evaluation reveals no acute abnormality. There is incompletely evaluated lumbar levoscoliosis.",
+      "nlg": {
+        "BLEU-1": 0.0825,
+        "BLEU-4": 0.0047,
+        "METEOR": 0.0546,
+        "ROUGE-L": 0.1212
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3234
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\25_IM-1024-2001.dcm.png",
+      "generated": "a chest x - ray showing the lungs of a man with no shirt on and no shirt in front of him, with a cross section of the chest",
+      "reference": "The heart is within normal limits in size. Surgical suture material projects over the right lung apex. The lungs are hyperlucent and hyperinflated compatible with emphysema. There is left lower lobe airspace disease identified. There is moderate left pleural effusion and small right pleural effusion. No visualized pneumothorax.",
+      "nlg": {
+        "BLEU-1": 0.1048,
+        "BLEU-4": 0.0081,
+        "METEOR": 0.0678,
+        "ROUGE-L": 0.1316
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3307
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\26_IM-1090-1001.dcm.png",
+      "generated": "a chest x - ray showing a man ' s chest and lungs with a broken bone in the middle of the chest, and an arrow pointing to the right",
+      "reference": "The cardiac contours are normal. The lungs are clear. Thoracic spondylosis.",
+      "nlg": {
+        "BLEU-1": 0.0968,
+        "BLEU-4": 0.0079,
+        "METEOR": 0.0955,
+        "ROUGE-L": 0.1026
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3403
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\27_IM-1168-2002.dcm.png",
+      "generated": "a chest x - ray showing the chest and lungs of a man with no shirt on, in black and white photo taken from the chest",
+      "reference": "Lungs are overall hyperexpanded with flattening of the diaphragms. No focal consolidation. No pleural effusions or pneumothoraces. Heart and mediastinum of normal size and contour. Degenerative changes in the thoracic spine.",
+      "nlg": {
+        "BLEU-1": 0.2388,
+        "BLEU-4": 0.0087,
+        "METEOR": 0.1282,
+        "ROUGE-L": 0.1786
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3362
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\28_IM-1231-1001.dcm.png",
+      "generated": "a chest x - ray showing a pair of lungs and a large eyeball in the middle of the chest, with a black and white background",
+      "reference": "Bilateral patchy pulmonary opacities noted. Interval improvement in left base consolidative opacity. Pulmonary vascular congestion again noted. Stable enlarged cardiomediastinal silhouette. Stable left XXXX. No evidence of pneumothorax. No large pleural effusions.",
+      "nlg": {
+        "BLEU-1": 0.0712,
+        "BLEU-4": 0.0059,
+        "METEOR": 0.0397,
+        "ROUGE-L": 0.0702
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3458
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\30_IM-1385-1001.dcm.png",
+      "generated": "a chest x - ray showing a man ' s chest and chest with a broken bone in the middle of the chest, and an arrow pointing towards the chest",
+      "reference": "Lungs are clear without focal consolidation, effusion, or pneumothorax. Normal heart size. Negative for pneumoperitoneum. Bony thorax and soft tissue grossly unremarkable",
+      "nlg": {
+        "BLEU-1": 0.0645,
+        "BLEU-4": 0.0072,
+        "METEOR": 0.0547,
+        "ROUGE-L": 0.04
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3342
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\32_IM-1511-1001.dcm.png",
+      "generated": "a chest x - ray showing the lungs and chest area of a person with a broken lung in the middle of the chest, and a large chest with a small amount of ribs visible at the upper part of the ribs",
+      "reference": "The heart is normal in size. The mediastinum is unremarkable. Mild blunting of right costophrenic XXXX. The lungs are otherwise grossly clear.",
+      "nlg": {
+        "BLEU-1": 0.1395,
+        "BLEU-4": 0.0119,
+        "METEOR": 0.1083,
+        "ROUGE-L": 0.1587
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.361
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\33_IM-1576-13013.dcm.png",
+      "generated": "a chest x - ray showing a man ' s chest and chest with a large amount of gas in the chest, and a small amount of oxygen in the upper part of the chest",
+      "reference": "Cardiac and mediastinal contours are within normal limits. The lungs are clear. Left axillary surgical clips. Bony structures are intact.",
+      "nlg": {
+        "BLEU-1": 0.0556,
+        "BLEU-4": 0.0061,
+        "METEOR": 0.0397,
+        "ROUGE-L": 0.0755
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3367
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\34_IM-1644-1001.dcm.png",
+      "generated": "a chest x - ray showing a man ' s chest and lungs with a broken lung in the middle of the chest, and an xrayed image of the ribs on the chest",
+      "reference": "The heart is normal in size and contour. The lungs are clear, without evidence of infiltrate. There is no pneumothorax or effusion.",
+      "nlg": {
+        "BLEU-1": 0.2059,
+        "BLEU-4": 0.0089,
+        "METEOR": 0.1306,
+        "ROUGE-L": 0.1132
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3281
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\35_IM-1704-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with a broken arm and a large, white chest in the foreground",
+      "reference": "The heart size and cardiomediastinal silhouette are normal. There is hyperexpansion of the lungs with flattening of the hemidiaphragms. There is no focal airspace opacity, pleural effusion, or pneumothorax. There multilevel degenerative changes of thoracic spine.",
+      "nlg": {
+        "BLEU-1": 0.1275,
+        "BLEU-4": 0.0063,
+        "METEOR": 0.0741,
+        "ROUGE-L": 0.1639
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3493
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\36_IM-1776-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with a broken arm and a large chest in black and white",
+      "reference": "The lungs are clear bilaterally. Specifically, no evidence of focal consolidation, pneumothorax, or pleural effusion.. Cardio mediastinal silhouette is unremarkable. Visualized osseous structures of the thorax are without acute abnormality.",
+      "nlg": {
+        "BLEU-1": 0.0504,
+        "BLEU-4": 0.0057,
+        "METEOR": 0.0418,
+        "ROUGE-L": 0.0727
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3488
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\37_IM-1847-0001-0002.dcm.png",
+      "generated": "a chest x - ray showing a man ' s chest and chest with a large amount of gas in the chest, and an arrow pointing up to the chest",
+      "reference": "The heart is normal in size. The mediastinum is unremarkable. XXXX XXXX opacities in right mid lung. The lungs are otherwise grossly clear.",
+      "nlg": {
+        "BLEU-1": 0.0968,
+        "BLEU-4": 0.0079,
+        "METEOR": 0.0547,
+        "ROUGE-L": 0.1176
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3496
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\38_IM-1911-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a man with no shirt on, and a radiograph showing the lungs",
+      "reference": "Lungs are clear. There is no pneumothorax or pleural effusion. The heart and mediastinum are within normal limits. Bony structures are intact.",
+      "nlg": {
+        "BLEU-1": 0.1537,
+        "BLEU-4": 0.0103,
+        "METEOR": 0.0772,
+        "ROUGE-L": 0.0889
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3303
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\39_IM-1978-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a man with no shirt on, and a large chest in the background",
+      "reference": "The heart and lungs have XXXX XXXX in the interval. Both lungs are clear and expanded. Heart and mediastinum normal.",
+      "nlg": {
+        "BLEU-1": 0.1923,
+        "BLEU-4": 0.0193,
+        "METEOR": 0.1597,
+        "ROUGE-L": 0.1818
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3468
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\40_IM-2050-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and lungs of a man with no shirt on, and a small white dot in the middle of the chest",
+      "reference": "Mild hyperexpansion of the lungs. Numerous bilateral rib deformities. No focal airspace disease. Heart size is normal. No pneumothorax or effusion. Large, flowing anterior endplate osteophytes of the thoracic spine.",
+      "nlg": {
+        "BLEU-1": 0.1832,
+        "BLEU-4": 0.0142,
+        "METEOR": 0.147,
+        "ROUGE-L": 0.1754
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3399
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\41_IM-2055-1001.dcm.png",
+      "generated": "a chest x - ray showing the lungs of a person with no lung, and a small amount of gas coming out of the lungs",
+      "reference": "The cardiomediastinal silhouette is stable in appearance. No interval change in the diffuse increased bilateral pulmonary interstitial markings, greatest in the peripheral aspect of the left lung and left lung base. These opacities appear slightly increased as compared to prior examination. Mild left-sided volume loss redemonstrated, unchanged. No pneumothorax or pleural effusion. The thoracic spine appears intact.",
+      "nlg": {
+        "BLEU-1": 0.0601,
+        "BLEU-4": 0.0047,
+        "METEOR": 0.0655,
+        "ROUGE-L": 0.122
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3293
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\42_IM-2063-1001.dcm.png",
+      "generated": "a chest x - ray showing the chest and lungs of a man with no shirt on, in black and white photo taken from the chest",
+      "reference": "The trachea is midline. The cardiomediastinal silhouette is normal. The lungs are clear, without evidence of focal infiltrate or effusion. There is no pneumothorax. The visualized bony structures reveal no acute abnormalities.",
+      "nlg": {
+        "BLEU-1": 0.1479,
+        "BLEU-4": 0.0073,
+        "METEOR": 0.0813,
+        "ROUGE-L": 0.1754
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.33
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\43_IM-2070-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with a broken arm and a broken leg in front of them",
+      "reference": "The heart and lungs have XXXX XXXX in the interval. Both lungs are clear and expanded. Heart and mediastinum normal.",
+      "nlg": {
+        "BLEU-1": 0.1538,
+        "BLEU-4": 0.0103,
+        "METEOR": 0.0858,
+        "ROUGE-L": 0.1333
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3336
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\44_IM-2078-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a person with a broken arm and a large chest with a small amount of ribs",
+      "reference": "The heart, pulmonary XXXX and mediastinum are within normal limits. There is no pleural effusion or pneumothorax. There is no focal air space opacity to suggest a pneumonia.",
+      "nlg": {
+        "BLEU-1": 0.0929,
+        "BLEU-4": 0.0077,
+        "METEOR": 0.0475,
+        "ROUGE-L": 0.1091
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3595
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\45_IM-2081-1001.dcm.png",
+      "generated": "a chest x - ray showing the lungs of a person with no breathing space in it, and a large amount of white smoke coming out of the lungs",
+      "reference": "Stable cardiomegaly with vascular prominence without overt edema. No focal airspace disease. No large pleural effusion or pneumothorax. The XXXX are intact.",
+      "nlg": {
+        "BLEU-1": 0.1333,
+        "BLEU-4": 0.0088,
+        "METEOR": 0.0758,
+        "ROUGE-L": 0.16
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3507
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\48_IM-2103-1001.dcm.png",
+      "generated": "a chest x - ray showing the ribs and chest area of a man with no shirt on, and a large chest with a small amount of ribs",
+      "reference": "The cardiac and mediastinal contours are within normal limits. The lungs are well-inflated and clear. There is an 8mm nodule in the left lower lobe, XXXX calcified granuloma. There is no pneumothorax or effusion. Bony structures of the thorax are intact with minimal early degenerative change.",
+      "nlg": {
+        "BLEU-1": 0.1092,
+        "BLEU-4": 0.0048,
+        "METEOR": 0.0805,
+        "ROUGE-L": 0.1081
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.34
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\49_IM-2110-1001.dcm.png",
+      "generated": "a chest x - ray showing the lungs of a person with no breathing space in it, and a large amount of white smoke coming out of the lungs",
+      "reference": "The heart, pulmonary XXXX and mediastinum are within normal limits. There is no pleural effusion or pneumothorax. There is no focal air space opacity to suggest a pneumonia. There are degenerative changes of the thoracic spine. There is a calcified granuloma identified in the right suprahilar region. The aorta is mildly tortuous and ectatic. There is asymmetric right apical smooth pleural thickening. There are severe degenerative changes of the XXXX.",
+      "nlg": {
+        "BLEU-1": 0.0716,
+        "BLEU-4": 0.0039,
+        "METEOR": 0.0927,
+        "ROUGE-L": 0.1429
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3498
+    },
+    {
+      "image": "data\\medical\\iu\\images\\images_normalized\\50_IM-2118-2001.dcm.png",
+      "generated": "a chest x - ray showing the lungs of a man with a broken arm and a broken leg in front of him is shown in black and white",
+      "reference": "A XXXX XXXX lung volumes. Lungs are clear without focal airspace disease. No pleural effusions or pneumothoraces. cardiomegaly. Degenerative changes in the spine.",
+      "nlg": {
+        "BLEU-1": 0.1379,
+        "BLEU-4": 0.0092,
+        "METEOR": 0.0712,
+        "ROUGE-L": 0.1176
+      },
+      "chair": {
+        "CHAIR_I": 0.0,
+        "CHAIR_S": 0.0,
+        "hallucinated": [],
+        "correct": [],
+        "recall": 0.0,
+        "precision": 1.0
+      },
+      "clip_score": 0.3486
+    }
+  ]
+}

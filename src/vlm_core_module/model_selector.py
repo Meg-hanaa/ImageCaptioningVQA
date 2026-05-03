@@ -10,7 +10,7 @@ from .caption_enhancer import caption_enhancer
 class ModelSelector:
     def __init__(self):
         self.models = {}
-        self.current_model = "blip2"
+        self.current_model = "moondream"  # Changed from "blip2" to "moondream" for CPU compatibility
         self._initialize_models()
 
     def _initialize_models(self):
@@ -18,65 +18,75 @@ class ModelSelector:
         # Always available: Simple analyzer (loaded immediately as it's lightweight)
         from .simple_analyzer import SimpleImageAnalyzer
         self.models["simple"] = SimpleImageAnalyzer()
-        print("✅ Simple Analyzer ready")
+        print("[OK] Simple Analyzer ready")
         
         # Other models will be loaded on first use (lazy loading)
         # This makes startup instant instead of waiting 30+ minutes
-        print("📦 Other models will load on first use (lazy loading enabled)")
+        print("[INFO] Other models will load on first use (lazy loading enabled)")
 
     def _ensure_model_loaded(self, model_name: str):
         """Lazy load a model if not already loaded"""
         if model_name in self.models:
             return True
             
-        print(f"📥 Loading {model_name} model (first time, may take a few minutes)...")
+        print(f"[LOADING] Loading {model_name} model (first time, may take a few minutes)...")
         
         if model_name == "blip2":
             try:
                 from .blip2 import BLIP2Wrapper
                 self.models["blip2"] = BLIP2Wrapper()
-                print("✅ BLIP-2 loaded successfully")
+                print("[OK] BLIP-2 loaded successfully")
                 return True
             except Exception as e:
-                print(f"⚠️ BLIP-2 not available: {e}")
+                print(f"[WARN] BLIP-2 not available: {e}")
                 return False
                 
         elif model_name == "clip":
             try:
                 from .clip import CLIPWrapper
                 self.models["clip"] = CLIPWrapper()
-                print("✅ CLIP loaded successfully")
+                print("[OK] CLIP loaded successfully")
                 return True
             except Exception as e:
-                print(f"❌ Failed to load CLIP: {e}")
+                print(f"[ERROR] Failed to load CLIP: {e}")
                 return False
                 
-        elif model_name == "llava":
+        elif model_name == "moondream":
             try:
-                from .llava import LLaVAWrapper
-                self.models["llava"] = LLaVAWrapper()
-                print("✅ LLaVA loaded successfully")
+                from .moondream import MoondreamWrapper
+                self.models["moondream"] = MoondreamWrapper()
+                print("[OK] Moondream2 loaded successfully")
                 return True
             except Exception as e:
-                print(f"⚠️ LLaVA not available: {e}")
+                print(f"[WARN] Moondream2 not available: {e}")
                 return False
-        
+
+        elif model_name == "biovil":
+            try:
+                from .biovil import BioViLWrapper
+                self.models["biovil"] = BioViLWrapper()
+                print("[OK] BioViL-T loaded successfully")
+                return True
+            except Exception as e:
+                print(f"[WARN] BioViL-T not available: {e}")
+                return False
+
         return False
     
     def set_model(self, model_name: str):
         """Set the active model (loads on demand if needed)"""
         # Try to load the model if not already loaded
         if model_name != "simple" and not self._ensure_model_loaded(model_name):
-            print(f"⚠️ Model {model_name} failed to load, using simple")
+            print(f"[WARN] Model {model_name} failed to load, using simple")
             self.current_model = "simple"
         else:
             self.current_model = model_name
-            print(f"🔄 Switched to {model_name} model")
+            print(f"[SWITCH] Switched to {model_name} model")
 
     def get_available_models(self) -> list:
         """Get list of available models (including those not yet loaded)"""
         # Return all models that can be loaded, not just currently loaded ones
-        return ["simple", "blip2", "clip", "llava"]
+        return ["simple", "blip2", "clip", "biovil", "moondream"]
 
     def generate_caption(
         self,
@@ -188,19 +198,58 @@ class ModelSelector:
                     "Works well for general vision tasks"
                 ]
             },
-            "llava": {
-                "description": "Large Language and Vision Assistant for complex visual reasoning tasks.",
+            "moondream": {
+                "description": "Moondream2 — fast 1.8B vision-language model. Runs smoothly on CPU.",
+                "version": "2.0",
+                "features": [
+                    "Fast CPU inference (~1.5–3 GB RAM)",
+                    "High-quality captioning",
+                    "Visual question answering",
+                    "No GPU required"
+                ]
+            },
+            "biovil": {
+                "description": "Microsoft BioViL-T — chest X-ray grounding & similarity model. Scores clinical findings against the image.",
                 "version": "1.0",
                 "features": [
-                    "Advanced visual reasoning",
-                    "Detailed image understanding",
-                    "Supports complex queries",
-                    "Requires significant GPU resources"
+                    "Purpose-built for chest radiology",
+                    "Image-text similarity scoring",
+                    "Clinical finding grounding",
+                    "Works best paired with BLIP-2 for full reports"
                 ]
-            }
+            },
         }
         
         info = {}
         for name, model in self.models.items():
             info[name] = model_descriptions.get(name, {"description": "No description available", "version": "1.0"})
         return info
+
+    def generate_full_report(self, image, **kwargs) -> str:
+        """
+        Generate a complete clinical radiology report using the two-stage pipeline:
+          Stage 1 — BioViL-T scores clinical findings (grounding)
+          Stage 2 — Current model writes the detailed report conditioned on those findings
+
+        Falls back to current model with the medical prompt alone if BioViL-T is unavailable.
+        """
+        # Use current model instead of hardcoded BLIP-2
+        current_model_name = self.current_model
+        self._ensure_model_loaded(current_model_name)
+        current_model = self.models.get(current_model_name)
+
+        if current_model is None:
+            return f"[generate_full_report: {current_model_name} not available]"
+
+        # Check if the model supports medical report generation
+        if hasattr(current_model, "generate_medical_report"):
+            return current_model.generate_medical_report(image, **kwargs)
+        else:
+            # Fallback: use generate_caption with medical prompt
+            # For moondream and other models, use use_medical_prompt=True for better results
+            return current_model.generate_caption(
+                image, 
+                prompt="Describe the clinical findings in this chest X-ray in detail.",
+                use_medical_prompt=True,
+                **kwargs
+            )

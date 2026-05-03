@@ -13,6 +13,7 @@ from pathlib import Path
 import logging
 from dataclasses import dataclass
 from .clip_ranker import CLIPReRanker
+from .rl_trainer import RLHallucinationTrainer, MedicalRewardModel, RLTrainingConfig
 
 @dataclass
 class HallucinationScore:
@@ -51,6 +52,13 @@ class AdvancedHallucinationMitigator:
         # RLHF-style reward model for factual consistency
         self.reward_model = FactualConsistencyRewardModel(device)
 
+        # RL-based trainer (PPO)
+        self.rl_trainer = RLHallucinationTrainer(
+            config=RLTrainingConfig(),
+            reward_model=MedicalRewardModel(),
+            device=device,
+        )
+
         # Track performance for RLHF updates
         self.feedback_history = []
 
@@ -67,7 +75,7 @@ class AdvancedHallucinationMitigator:
         scores = {}
 
         # 1. CLIP-based factual consistency (baseline)
-        image_embeds = self.clip_ranker.image_embedding(image)
+        image_embeds = self.clip_ranker.image_embedding(image) 
         if image_embeds is not None:
             clip_scores = self.clip_ranker.text_scores(image_embeds, [generated_text])
             scores['factual_consistency'] = clip_scores[0] if clip_scores else 0.0
@@ -87,7 +95,7 @@ class AdvancedHallucinationMitigator:
         else:
             scores['multi_model_agreement'] = 0.8  # Default high agreement if no candidates
 
-        # 4. Token-level confidence
+        # 4. Token-level confidence 
         scores['token_confidence'] = self.token_filter.analyze_token_confidence(
             image_embeds, generated_text
         )
@@ -290,27 +298,31 @@ class TokenLevelFilter:
         self.device = device
         self.hallucination_indicators = [
             'ct scan', 'x-ray', 'mri', 'medical equipment', 'surgical',
-            'definitely', 'clearly', 'obviously', 'must be', 'has to be'
+            'definitely', 'clearly', 'obviously', 'must be', 'has to be',
+        ]
+        # Medical-specific hallucination patterns
+        self.medical_hallucination_indicators = [
+            'measured at', 'cm in diameter', 'mm lesion',
+            'grade ', 'stage ', '100%', 'guaranteed',
+            'wrong laterality', 'contralateral',
         ]
 
     def analyze_token_confidence(self, image_embeds, text: str) -> float:
-        """Analyze confidence at token level"""
+        """Analyze confidence at token level including medical patterns"""
         if image_embeds is None:
             return 0.5
 
-        words = text.lower().split()
-        suspicious_tokens = []
+        text_lower = text.lower()
+        penalty = 0.0
 
-        for word in words:
-            if word in self.hallucination_indicators:
-                suspicious_tokens.append(word)
+        for indicator in self.hallucination_indicators:
+            if indicator in text_lower:
+                penalty += 0.15
 
-        # Calculate confidence based on suspicious tokens
-        if not suspicious_tokens:
-            return 1.0  # High confidence if no suspicious tokens
+        for indicator in self.medical_hallucination_indicators:
+            if indicator in text_lower:
+                penalty += 0.20  # Higher penalty for medical fabrication
 
-        # Lower confidence with more suspicious tokens
-        penalty = len(suspicious_tokens) * 0.2
         return max(0.0, 1.0 - penalty)
 
     def should_stop_generation(self, current_text: str, next_token: str) -> bool:

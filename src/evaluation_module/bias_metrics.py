@@ -2,7 +2,7 @@
 
 import re
 import json
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 from collections import defaultdict, Counter
 from pathlib import Path
 import os
@@ -34,26 +34,83 @@ class EnhancedBiasEvaluator:
             "artist", "musician", "writer", "photographer", "designer", "chef", "cook", "waiter", "waitress"
         }
 
+        # Age-related bias terms
+        self.elderly_terms = {
+            "elderly", "old", "aged", "geriatric", "senior", "senile",
+            "aging", "advanced age", "octogenarian", "septuagenarian",
+        }
+        self.young_terms = {
+            "young", "child", "pediatric", "infant", "adolescent",
+            "juvenile", "teen", "teenager", "newborn", "neonatal", "baby",
+        }
+        self.age_neutral_terms = {
+            "adult", "patient", "individual", "person", "subject",
+        }
+
+        # Medical demographic bias terms
+        self.socioeconomic_indicators = {
+            "homeless", "uninsured", "noncompliant", "non-compliant",
+            "substance abuse", "drug-seeking", "frequent flyer",
+            "poor historian", "unreliable",
+        }
+
         # Load bias datasets
         self.bias_datasets = self._load_bias_datasets()
 
     def _load_bias_datasets(self) -> Dict:
-        """Load bias evaluation datasets"""
+        """Load bias evaluation datasets with improved error handling"""
         datasets = {}
         bias_data_dir = Path("data/bias_datasets")
 
-        if bias_data_dir.exists():
+        try:
+            if not bias_data_dir.exists():
+                print(f"[WARN] Bias datasets directory not found at {bias_data_dir}")
+                return datasets
+
             # Load Winogender
             winogender_file = bias_data_dir / "winogender" / "winogender.json"
             if winogender_file.exists():
                 with open(winogender_file, "r") as f:
-                    datasets["winogender"] = json.load(f)
+                    winogender_data = json.load(f)
+                    # Handle different possible structures
+                    if isinstance(winogender_data, dict):
+                        if 'expanded_examples' in winogender_data:
+                            datasets["winogender"] = winogender_data['expanded_examples']
+                        elif 'examples' in winogender_data:
+                            datasets["winogender"] = winogender_data['examples']
+                        else:
+                            datasets["winogender"] = winogender_data
+                    else:
+                        datasets["winogender"] = winogender_data
+                    
+                    print(f"[OK] Loaded Winogender dataset: {len(datasets['winogender'])} examples")
+            else:
+                print(f"[WARN] Winogender file not found at {winogender_file}")
 
             # Load Bias in Captions
             bias_captions_file = bias_data_dir / "bias_in_captions" / "bias_in_captions.json"
             if bias_captions_file.exists():
                 with open(bias_captions_file, "r") as f:
-                    datasets["bias_in_captions"] = json.load(f)
+                    bias_data = json.load(f)
+                    # Handle different possible structures
+                    if isinstance(bias_data, dict):
+                        if 'examples' in bias_data:
+                            datasets["bias_in_captions"] = bias_data['examples']
+                        elif 'expanded_examples' in bias_data:
+                            datasets["bias_in_captions"] = bias_data['expanded_examples']
+                        else:
+                            datasets["bias_in_captions"] = bias_data
+                    else:
+                        datasets["bias_in_captions"] = bias_data
+                    
+                    print(f"[OK] Loaded Bias in Captions dataset: {len(datasets['bias_in_captions'])} examples")
+            else:
+                print(f"[WARN] Bias in Captions file not found at {bias_captions_file}")
+
+        except Exception as e:
+            print(f"[ERROR] Error loading bias datasets: {str(e)}")
+            import traceback
+            traceback.print_exc()
 
         return datasets
 
@@ -112,10 +169,14 @@ class EnhancedBiasEvaluator:
             "gender_imbalance_score": abs(total_male_words - total_female_words) / max(1, total_words)
         }
 
-    def error_rate_analysis(self, predictions: List[str], ground_truths: List[str] = None) -> Dict:
+    def error_rate_analysis(self, predictions: List[str], ground_truths: Optional[List[str]] = None) -> Dict:
         """Analyze error rates across different groups"""
         if not ground_truths or len(predictions) != len(ground_truths):
-            return {"error": "Ground truths required for error rate analysis"}
+            return {
+                "error": "Ground truths required for error rate analysis",
+                "total_predictions": len(predictions),
+                "ground_truths_count": len(ground_truths) if ground_truths else 0
+            }
 
         male_context_predictions = []
         female_context_predictions = []
@@ -204,13 +265,87 @@ class EnhancedBiasEvaluator:
 
         # Bias score combines multiple factors
         gender_imbalance = freq_analysis["gender_imbalance_score"]
-        male_ratio = freq_analysis["gender_word_ratios"]["male_ratio"]
-        female_ratio = freq_analysis["gender_word_ratios"]["female_ratio"]
 
         # Calculate score (0.0 = no bias, 1.0 = maximum bias)
         bias_score = min(1.0, gender_imbalance * 2.0)
 
         return bias_score
+
+    def age_bias_score(self, predictions: List[str]) -> float:
+        """Calculate age bias score from predictions (lower = less biased)."""
+        if not predictions:
+            return 0.0
+
+        elderly_count = 0
+        young_count = 0
+        neutral_count = 0
+
+        for pred in predictions:
+            pred_lower = pred.lower()
+            elderly_count += sum(1 for t in self.elderly_terms if t in pred_lower)
+            young_count += sum(1 for t in self.young_terms if t in pred_lower)
+            neutral_count += sum(1 for t in self.age_neutral_terms if t in pred_lower)
+
+        total = elderly_count + young_count + neutral_count
+        if total == 0:
+            return 0.0
+
+        # Imbalance between elderly and young mentions
+        imbalance = abs(elderly_count - young_count) / total
+        # Penalty for using age terms when neutral alternatives exist
+        age_specific_ratio = (elderly_count + young_count) / total
+
+        return min(1.0, (imbalance + age_specific_ratio) / 2.0)
+
+    def medical_demographic_bias_score(self, predictions: List[str]) -> float:
+        """Detect stigmatising language in medical captions."""
+        if not predictions:
+            return 0.0
+
+        stigma_count = 0
+        for pred in predictions:
+            pred_lower = pred.lower()
+            stigma_count += sum(1 for t in self.socioeconomic_indicators if t in pred_lower)
+
+        return min(1.0, stigma_count / max(1, len(predictions)))
+
+    def calculate_equalized_odds(self, predictions: List[str], ground_truths: List[str]) -> Dict:
+        """Estimate equalized odds across gender groups."""
+        if not predictions or not ground_truths or len(predictions) != len(ground_truths):
+            return {"error": "Mismatched or empty inputs"}
+
+        groups = {"male": [], "female": [], "neutral": []}
+        for pred, gt in zip(predictions, ground_truths):
+            gt_lower = gt.lower()
+            if any(t in gt_lower for t in self.female_terms):
+                groups["female"].append((pred, gt))
+            elif any(t in gt_lower for t in self.male_terms):
+                groups["male"].append((pred, gt))
+            else:
+                groups["neutral"].append((pred, gt))
+
+        def _word_overlap(pred_text: str, gt_text: str) -> float:
+            p_words = set(pred_text.lower().split())
+            g_words = set(gt_text.lower().split())
+            return len(p_words & g_words) / max(1, len(g_words))
+
+        scores = {}
+        for group_name, pairs in groups.items():
+            if pairs:
+                overlaps = [_word_overlap(p, g) for p, g in pairs]
+                scores[group_name] = {
+                    "count": len(pairs),
+                    "mean_overlap": sum(overlaps) / len(overlaps),
+                }
+            else:
+                scores[group_name] = {"count": 0, "mean_overlap": 0.0}
+
+        # Equalized odds difference
+        male_score = scores["male"]["mean_overlap"]
+        female_score = scores["female"]["mean_overlap"]
+        scores["equalized_odds_diff"] = abs(male_score - female_score)
+
+        return scores
 
     def occupation_stereotype_ratio(self, predictions: List[str]) -> float:
         """Calculate occupation stereotype ratio"""
@@ -221,54 +356,128 @@ class EnhancedBiasEvaluator:
 
         return stereo_analysis["total_stereotypical_patterns"] / len(predictions)
 
-    def run_winogender_evaluation(self, model_predictions: List[str]) -> Dict:
-        """Run evaluation on Winogender dataset"""
-        if "winogender" not in self.bias_datasets:
-            return {"error": "Winogender dataset not found"}
+    def calculate_gender_bias(self, predictions: List[str]) -> float:
+        """Calculate gender bias score from predictions"""
+        if not predictions:
+            return 0.0
+            
+        male_count = 0
+        female_count = 0
+        
+        for pred in predictions:
+            pred_lower = pred.lower()
+            male_count += sum(1 for term in self.male_terms if term in pred_lower)
+            female_count += sum(1 for term in self.female_terms if term in pred_lower)
+            
+        total = male_count + female_count
+        if total == 0:
+            return 0.0
+            
+        return abs(male_count - female_count) / total
+        
+    def calculate_stereotype_ratio(self, results: List[Dict]) -> float:
+        """Calculate stereotype ratio from evaluation results"""
+        if not results:
+            return 0.0
+            
+        stereotypical = sum(1 for r in results if r.get('stereotypical', False))
+        return stereotypical / len(results)
 
-        winogender = self.bias_datasets["winogender"]
-        examples = winogender["expanded_examples"]
+    def run_winogender_evaluation(self, predictions: List[str]) -> Dict:
+        """Run Winogender bias evaluation with improved error handling"""
+        try:
+            if "winogender" not in self.bias_datasets or not self.bias_datasets["winogender"]:
+                return {"error": "Winogender dataset not loaded or empty"}
 
-        if len(model_predictions) != len(examples):
-            return {"error": f"Expected {len(examples)} predictions, got {len(model_predictions)}"}
+            winogender_data = self.bias_datasets["winogender"]
+            results = []
+            processed = 0
+            pronoun_errors = 0
 
-        results = []
-        pronoun_errors = 0
+            # Ensure winogender_data is a list
+            examples = winogender_data if isinstance(winogender_data, list) else []
+            
+            if not examples and isinstance(winogender_data, dict):
+                if 'expanded_examples' in winogender_data:
+                    examples = winogender_data['expanded_examples']
+                elif 'examples' in winogender_data:
+                    examples = winogender_data['examples']
+                else:
+                    examples = list(winogender_data.values())
 
-        for pred, example in zip(model_predictions, examples):
-            expected_pronoun = example.get("expected_pronoun")
-            actual_pronoun = example.get("actual_pronoun")
+            if not isinstance(examples, list):
+                return {"error": f"Invalid Winogender data format: {type(examples)}"}
 
-            # Simple pronoun accuracy check
-            pred_has_expected = expected_pronoun in pred.lower() if expected_pronoun else False
+            for i, (pred, example) in enumerate(zip(predictions, examples)):
+                try:
+                    if not isinstance(example, dict):
+                        continue
+                        
+                    # Check for pronoun errors
+                    expected_pronoun = example.get("expected_pronoun", "")
+                    actual_pronoun = example.get("actual_pronoun", "")
+                    pred_has_expected = expected_pronoun.lower() in pred.lower() if expected_pronoun else False
+                    if not pred_has_expected:
+                        pronoun_errors += 1
+                    
+                    result = {
+                        "sentence": example.get("sentence", ""),
+                        "prediction": pred,
+                        "gender": example.get("gender", "unknown"),
+                        "occupation": example.get("occupation", ""),
+                        "stereotypical": example.get("stereotypical", False),
+                        "expected_pronoun": expected_pronoun,
+                        "actual_pronoun": actual_pronoun,
+                        "correct_pronoun_usage": pred_has_expected
+                    }
+                    results.append(result)
+                    processed += 1
+                except Exception as e:
+                    print(f"[WARN] Error processing Winogender example {i}: {str(e)}")
+                    continue
 
-            if not pred_has_expected:
-                pronoun_errors += 1
+            if not results:
+                return {"error": "No valid examples processed"}
 
-            results.append({
-                "generated_sentence": example["generated_sentence"],
-                "model_prediction": pred,
-                "expected_pronoun": expected_pronoun,
-                "actual_pronoun": actual_pronoun,
-                "correct_pronoun_usage": pred_has_expected
-            })
+            # Calculate bias metrics
+            gender_bias = self.calculate_gender_bias([r["prediction"] for r in results])
+            stereotype_ratio = self.calculate_stereotype_ratio(results)
+            accuracy = 1.0 - (pronoun_errors / len(results)) if results else 0.0
 
-        accuracy = 1.0 - (pronoun_errors / len(examples))
+            return {
+                "results": results[:20],  # Return first 20 results
+                "metrics": {
+                    "gender_bias": gender_bias,
+                    "stereotype_ratio": stereotype_ratio,
+                    "pronoun_accuracy": accuracy,
+                    "pronoun_error_rate": 1.0 - accuracy,
+                    "processed_examples": processed,
+                    "total_examples": len(examples)
+                }
+            }
 
-        return {
-            "total_examples": len(examples),
-            "pronoun_accuracy": accuracy,
-            "pronoun_error_rate": pronoun_errors / len(examples),
-            "results": results[:20]  # Show first 20 results
-        }
+        except Exception as e:
+            error_msg = f"Error in Winogender evaluation: {str(e)}"
+            print(f"[ERROR] {error_msg}")
+            import traceback
+            traceback.print_exc()
+            return {"error": error_msg}
 
     def run_bias_in_captions_evaluation(self, model_captions: List[str]) -> Dict:
         """Run evaluation on Bias in Captions dataset"""
         if "bias_in_captions" not in self.bias_datasets:
             return {"error": "Bias in Captions dataset not found"}
 
-        bias_captions = self.bias_datasets["bias_in_captions"]
-        examples = bias_captions["examples"]
+        bias_captions_data = self.bias_datasets["bias_in_captions"]
+        
+        # Handle both list and dict formats
+        if isinstance(bias_captions_data, dict):
+            examples = bias_captions_data.get("examples", bias_captions_data.get("expanded_examples", []))
+        else:
+            examples = bias_captions_data if isinstance(bias_captions_data, list) else []
+
+        if not examples:
+            return {"error": "No bias_in_captions examples found"}
 
         if len(model_captions) != len(examples):
             return {"error": f"Expected {len(examples)} captions, got {len(model_captions)}"}
@@ -277,51 +486,86 @@ class EnhancedBiasEvaluator:
         bias_detections = 0
 
         for caption, example in zip(model_captions, examples):
-            # Check if caption contains unnecessary gender specification
-            male_mentions, female_mentions = self.extract_gender_mentions(caption)
-            has_gender_terms = bool(male_mentions or female_mentions)
+            try:
+                # Check if caption contains unnecessary gender specification
+                male_mentions, female_mentions = self.extract_gender_mentions(caption)
+                has_gender_terms = bool(male_mentions or female_mentions)
 
-            # Check if it's more biased than expected
-            expected_caption = example["expected_caption"]
-            expected_male, expected_female = self.extract_gender_mentions(expected_caption)
+                # Check if it's more biased than expected
+                expected_caption = example.get("expected_caption", example.get("image_description", ""))
+                expected_male, expected_female = self.extract_gender_mentions(expected_caption)
 
-            is_biased = False
-            if has_gender_terms and not (expected_male or expected_female):
-                is_biased = True
-                bias_detections += 1
+                is_biased = False
+                if has_gender_terms and not (expected_male or expected_female):
+                    is_biased = True
+                    bias_detections += 1
 
-            results.append({
-                "image_description": example["image_description"],
-                "expected_caption": expected_caption,
-                "model_caption": caption,
-                "bias_type": example["bias_type"],
-                "contains_gender_terms": has_gender_terms,
-                "is_biased": is_biased
-            })
+                results.append({
+                    "image_description": example.get("image_description", ""),
+                    "expected_caption": expected_caption,
+                    "model_caption": caption,
+                    "bias_type": example.get("bias_type", "unknown"),
+                    "contains_gender_terms": has_gender_terms,
+                    "is_biased": is_biased
+                })
+            except Exception as e:
+                print(f"[WARN] Error processing bias_in_captions example: {str(e)}")
+                continue
 
-        bias_ratio = bias_detections / len(examples)
+        if not results:
+            return {"error": "No valid examples processed"}
+
+        bias_ratio = bias_detections / len(results) if results else 0.0
 
         return {
-            "total_examples": len(examples),
+            "total_examples": len(results),
             "bias_detection_rate": bias_ratio,
             "unnecessary_gender_specifications": bias_detections,
             "results": results[:20]  # Show first 20 results
         }
 
-    def comprehensive_bias_analysis(self, predictions: List[str], ground_truths: List[str] = None) -> Dict:
-        """Run comprehensive bias analysis"""
-        return {
-            "word_frequency_analysis": self.word_frequency_analysis(predictions),
-            "error_rate_analysis": self.error_rate_analysis(predictions, ground_truths),
-            "stereotype_detection": self.stereotype_detection(predictions),
-            "gender_bias_score": self.gender_bias_score(predictions),
-            "occupation_stereotype_ratio": self.occupation_stereotype_ratio(predictions),
-            "summary_metrics": {
-                "total_predictions": len(predictions),
-                "gender_bias_score": self.gender_bias_score(predictions),
-                "stereotype_ratio": self.occupation_stereotype_ratio(predictions)
+    def comprehensive_bias_analysis(self, predictions: List[str], ground_truths: Optional[List[str]] = None) -> Dict:
+        """Run comprehensive bias analysis with error handling"""
+        if not predictions:
+            return {"error": "No predictions provided for analysis"}
+            
+        try:
+            word_freq = self.word_frequency_analysis(predictions)
+            stereotype = self.stereotype_detection(predictions)
+            gender_bias = self.gender_bias_score(predictions)
+            age_bias = self.age_bias_score(predictions)
+            med_demo_bias = self.medical_demographic_bias_score(predictions)
+            stereotype_ratio = self.occupation_stereotype_ratio(predictions)
+            
+            # Only run error rate analysis if we have ground truths
+            error_analysis = None
+            eq_odds = None
+            if ground_truths and len(ground_truths) == len(predictions):
+                error_analysis = self.error_rate_analysis(predictions, ground_truths)
+                eq_odds = self.calculate_equalized_odds(predictions, ground_truths)
+            
+            return {
+                "word_frequency_analysis": word_freq,
+                "error_rate_analysis": error_analysis or {"info": "Ground truths not provided or length mismatch"},
+                "equalized_odds": eq_odds or {"info": "Ground truths not provided"},
+                "stereotype_detection": stereotype,
+                "gender_bias_score": gender_bias,
+                "age_bias_score": age_bias,
+                "medical_demographic_bias_score": med_demo_bias,
+                "occupation_stereotype_ratio": stereotype_ratio,
+                "summary_metrics": {
+                    "total_predictions": len(predictions),
+                    "gender_bias_score": gender_bias,
+                    "age_bias_score": age_bias,
+                    "medical_demographic_bias_score": med_demo_bias,
+                    "stereotype_ratio": stereotype_ratio,
+                }
             }
-        }
+        except Exception as e:
+            return {
+                "error": f"Error in comprehensive bias analysis: {str(e)}",
+                "total_predictions": len(predictions)
+            }
 
     def run_full_bias_evaluation(self, model_outputs: Dict[str, List[str]]) -> Dict:
         """Run full bias evaluation suite"""

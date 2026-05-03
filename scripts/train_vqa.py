@@ -18,19 +18,21 @@ class VQADataset(torch.utils.data.Dataset):
         self.images_root: Any = None
         
         if dataset_name == 'vqa_v2':
-            self.dataset = load_dataset('dandelin/vilt-b32-finetuned-vqa', split=split)
+            # VQA v2 dataset - using validation split as an example
+            self.dataset = load_dataset('HuggingFaceM4/VQAv2', split=split if split != 'train' else 'validation')
         elif dataset_name == 'okvqa':
-            self.dataset = load_dataset('HuggingFaceM4/VQA_Rephrasings', split=split)
+            # OK-VQA dataset
+            self.dataset = load_dataset('Multimodal-Fatima/OK-VQA', split=split)
         elif dataset_name == 'vqa_rad':
             # Load VQA-RAD dataset
             with open(os.path.join(data_dir, 'vqa_rad', f'{split}.json'), 'r') as f:
                 self.dataset = json.load(f)
             self.images_root = os.path.join(data_dir, 'vqa_rad', 'images')
         elif dataset_name == 'pathvqa':
-            # Load PathVQA dataset
-            with open(os.path.join(data_dir, 'pathvqa', f'{split}.json'), 'r') as f:
-                self.dataset = json.load(f)
-            self.images_root = os.path.join(data_dir, 'pathvqa', 'images')
+            # Load PathVQA dataset from HuggingFace
+            # Map split names: train, val, test
+            hf_split = 'validation' if split == 'val' else split
+            self.dataset = load_dataset('flaviagiammarino/path-vqa', split=hf_split)
         
     def __len__(self):
         try:
@@ -41,11 +43,12 @@ class VQADataset(torch.utils.data.Dataset):
     def __getitem__(self, idx):
         item = self.dataset[idx]
         
-        if self.dataset_name in ['vqa_v2', 'okvqa']:
+        if self.dataset_name in ['vqa_v2', 'okvqa', 'pathvqa']:
+            # HuggingFace datasets with embedded images
             image = cast(Any, item['image']).convert('RGB')
             question = item['question']
             answer = item['answer']
-        else:  # VQA-RAD or PathVQA (local JSON + images)
+        else:  # VQA-RAD (local JSON + images)
             assert self.images_root is not None
             image_path = os.path.join(self.images_root, str(item['image_name']))
             image = Image.open(image_path).convert('RGB')
@@ -85,7 +88,7 @@ def train(args):
     
     # Initialize model with 4-bit quantization if specified
     model_kwargs: dict[str, Any] = {
-        'torch_dtype': torch.float16 if torch.cuda.is_available() else torch.float32,
+        'dtype': torch.float16 if torch.cuda.is_available() else torch.float32,
     }
     
     if args.quantize_4bit:

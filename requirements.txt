@@ -27,3 +27,4 @@ nltk>=3.8.0
 rouge-score>=0.1.2
 peft>=0.5.0
 hi-ml-multimodal>=0.2.0
+tensorboard>=2.14

@@ -575,8 +575,6 @@ class BiasEvaluationRunner:
         
         return results
 
-        return all_results
-
     def print_summary_report(self, results: dict):
         """Print a summary report of the bias evaluation"""
         print("\n" + "=" * 80)

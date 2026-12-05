@@ -11,7 +11,10 @@ This module provides:
 Dependencies: matplotlib, seaborn, numpy, scikit-learn, pillow (optional for images)
 """
 
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple, Union
+
+if TYPE_CHECKING:  # only needed for type hints
+    from PIL import Image
 
 import numpy as np
 import matplotlib.pyplot as plt

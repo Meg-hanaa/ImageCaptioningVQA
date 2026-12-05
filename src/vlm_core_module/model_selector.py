@@ -10,6 +10,7 @@ from .caption_enhancer import caption_enhancer
 class ModelSelector:
     def __init__(self):
         self.models = {}
+        self.load_errors: Dict[str, str] = {}  # model_name -> why it could not be loaded
         self.current_model = "moondream"  # Changed from "blip2" to "moondream" for CPU compatibility
         self._initialize_models()
 
@@ -34,11 +35,34 @@ class ModelSelector:
         if model_name == "blip2":
             try:
                 from .blip2 import BLIP2Wrapper
-                self.models["blip2"] = BLIP2Wrapper()
+                wrapper = BLIP2Wrapper()
+                # BLIP2Wrapper loads lazily: force the load now so a failure is detected here
+                # instead of every caption silently becoming "[BLIP-2 model not available ...]".
+                if not wrapper.is_available():
+                    reason = getattr(wrapper, "_failure_reason", "") or "see console output above"
+                    raise RuntimeError(reason)
+                self.models["blip2"] = wrapper
                 print("[OK] BLIP-2 loaded successfully")
                 return True
             except Exception as e:
+                self.load_errors["blip2"] = str(e)
                 print(f"[WARN] BLIP-2 not available: {e}")
+                return False
+
+        elif model_name == "llava_med":
+            # Previously missing: "llava_med" silently fell back to the "simple" analyzer.
+            try:
+                from .llava_med import LLaVAMedWrapper
+                wrapper = LLaVAMedWrapper()
+                if not wrapper.is_available():
+                    reason = getattr(wrapper, "_failure_reason", "") or "see console output above"
+                    raise RuntimeError(reason)
+                self.models["llava_med"] = wrapper
+                print(f"[OK] LLaVA-Med loaded successfully ({wrapper.loaded_model_id})")
+                return True
+            except Exception as e:
+                self.load_errors["llava_med"] = str(e)
+                print(f"[WARN] LLaVA-Med not available: {e}")
                 return False
                 
         elif model_name == "clip":
@@ -48,6 +72,7 @@ class ModelSelector:
                 print("[OK] CLIP loaded successfully")
                 return True
             except Exception as e:
+                self.load_errors["clip"] = str(e)
                 print(f"[ERROR] Failed to load CLIP: {e}")
                 return False
                 
@@ -58,25 +83,42 @@ class ModelSelector:
                 print("[OK] Moondream2 loaded successfully")
                 return True
             except Exception as e:
+                self.load_errors["moondream"] = str(e)
                 print(f"[WARN] Moondream2 not available: {e}")
                 return False
 
         elif model_name == "biovil":
             try:
                 from .biovil import BioViLWrapper
-                self.models["biovil"] = BioViLWrapper()
+                wrapper = BioViLWrapper()
+                if not wrapper.is_available():
+                    raise RuntimeError(getattr(wrapper, "_failure_reason", "") or "see console output above")
+                self.models["biovil"] = wrapper
                 print("[OK] BioViL-T loaded successfully")
                 return True
             except Exception as e:
+                self.load_errors["biovil"] = str(e)
                 print(f"[WARN] BioViL-T not available: {e}")
                 return False
 
+        self.load_errors[model_name] = f"Unknown model name '{model_name}'. Available: {self.get_available_models()}"
+        print(f"[WARN] {self.load_errors[model_name]}")
         return False
     
-    def set_model(self, model_name: str):
-        """Set the active model (loads on demand if needed)"""
+    def set_model(self, model_name: str, strict: bool = False):
+        """Set the active model (loads on demand if needed).
+
+        strict=True raises RuntimeError instead of silently falling back to the
+        "simple" analyzer. Evaluation scripts must use strict=True, otherwise a model
+        that failed to load gets scored on placeholder text.
+        """
         # Try to load the model if not already loaded
         if model_name != "simple" and not self._ensure_model_loaded(model_name):
+            if strict:
+                raise RuntimeError(
+                    f"Model '{model_name}' could not be loaded: "
+                    f"{self.load_errors.get(model_name, 'unknown error')}"
+                )
             print(f"[WARN] Model {model_name} failed to load, using simple")
             self.current_model = "simple"
         else:
@@ -86,16 +128,25 @@ class ModelSelector:
     def get_available_models(self) -> list:
         """Get list of available models (including those not yet loaded)"""
         # Return all models that can be loaded, not just currently loaded ones
-        return ["simple", "blip2", "clip", "biovil", "moondream"]
+        return ["simple", "blip2", "clip", "biovil", "moondream", "llava_med"]
 
     def generate_caption(
         self,
         image: Image.Image,
         model_name: Optional[str] = None,
+        enhance: bool = True,
+        medical: bool = False,
         **gen_kwargs,
     ) -> str:
-        """Generate caption using specified or current model"""
+        """Generate caption using specified or current model.
+
+        enhance=False returns the model's raw output. Use it for evaluation:
+        caption_enhancer inserts words such as "Additionally," which changes BLEU/CIDEr.
+        medical=True makes CLIP rank chest X-ray report sentences instead of
+        general-purpose scene phrases.
+        """
         model = model_name or self.current_model
+        _post = caption_enhancer.enhance_caption if enhance else (lambda c: c)
         
         # Ensure model is loaded (lazy loading)
         if model != "simple":
@@ -105,10 +156,13 @@ class ModelSelector:
             try:
                 if model == 'clip':
                     # CLIP generate_caption does not take decoding kwargs
-                    raw = self.models[model].generate_caption(image)
-                    return caption_enhancer.enhance_caption(raw)
+                    if medical and hasattr(self.models[model], 'generate_medical_caption'):
+                        raw = self.models[model].generate_medical_caption(image)
+                    else:
+                        raw = self.models[model].generate_caption(image)
+                    return _post(raw)
                 raw = self.models[model].generate_caption(image, **gen_kwargs)
-                return caption_enhancer.enhance_caption(raw)
+                return _post(raw)
             except Exception as e:
                 print(f"Error with {model} generating caption: {e}, falling back to simple")
                 if 'simple' in self.models:

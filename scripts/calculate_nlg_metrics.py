@@ -9,7 +9,7 @@ re-run metrics without regenerating captions (e.g. after mitigation).
 
 Usage:
     python scripts/calculate_nlg_metrics.py
-    python scripts/calculate_nlg_metrics.py --models blip2,clip,llava_med
+    python scripts/calculate_nlg_metrics.py --models moondream,blip2,clip
     python scripts/calculate_nlg_metrics.py --models blip2_mitigated   # after mitigation
     python scripts/calculate_nlg_metrics.py --num-samples 100
 """
@@ -26,6 +26,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.evaluation_module.nlg_metrics import NLGMetricsEvaluator
+from src.evaluation_module.caption_checks import check_captions_or_exit
 
 
 # ------------------------------------------------------------------ #
@@ -86,6 +87,11 @@ def evaluate_model_nlg(
 
     with open(captions_path) as f:
         captions: Dict[str, str] = json.load(f)
+    try:
+        captions = check_captions_or_exit(captions, model_name)
+    except RuntimeError as e:
+        print(f"  [SKIP] {e}")
+        return {"error": str(e)}
 
     print(f"\n{'=' * 60}")
     print(f"  NLG Evaluation: {model_name} ({len(captions)} captions)")
@@ -137,7 +143,7 @@ def main():
         description="Standalone NLG metrics for pre-generated captions"
     )
     parser.add_argument(
-        "--models", type=str, default="blip2,clip,llava_med",
+        "--models", type=str, default="moondream,blip2,clip",
         help="Comma-separated model names. Use 'blip2_mitigated' after mitigation."
     )
     parser.add_argument(

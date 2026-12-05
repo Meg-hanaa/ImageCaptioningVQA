@@ -9,7 +9,7 @@ Gender / Age Bias Evaluation for Medical Captions
 
 Usage:
     python scripts/evaluate_bias.py --num-samples 50
-    python scripts/evaluate_bias.py --models blip2,clip,llava_med
+    python scripts/evaluate_bias.py --models moondream,blip2,clip
 """
 
 import os
@@ -23,6 +23,8 @@ from typing import Dict, List
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.evaluation_module.caption_checks import check_captions_or_exit  # noqa: E402
 
 
 # ------------------------------------------------------------------ #
@@ -264,7 +266,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Bias evaluation for medical captions"
     )
-    parser.add_argument("--models", type=str, default="blip2,clip,llava_med")
+    parser.add_argument("--models", type=str, default="moondream,blip2,clip")
     parser.add_argument(
         "--data-dir", type=str,
         default=str(PROJECT_ROOT / "data" / "medical" / "iu"),
@@ -327,6 +329,12 @@ def main():
 
         with open(captions_path) as f:
             captions = json.load(f)
+        try:
+            captions = check_captions_or_exit(captions, model_name)
+        except RuntimeError as e:
+            print(f"[SKIP] {e}")
+            all_bias[model_name] = {"error": str(e)}
+            continue
 
         print(f"\n{'=' * 60}")
         print(f"  Bias Evaluation: {model_name} ({len(captions)} captions)")
@@ -379,8 +387,16 @@ def main():
 
     # ---- Step 5: Save ---- #
     out_path = os.path.join(results_dir, "bias_scores.json")
+    merged: Dict[str, Dict] = {}
+    if os.path.exists(out_path):
+        try:
+            with open(out_path) as f:
+                merged = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            merged = {}
+    merged.update(all_bias)  # keep other models' results when evaluating a subset
     with open(out_path, "w") as f:
-        json.dump(all_bias, f, indent=2, default=str)
+        json.dump(merged, f, indent=2, default=str)
     print(f"\n✅ Bias scores saved to {out_path}")
 
     if not has_explicit_gender:

@@ -20,7 +20,7 @@ Metrics
 
 Usage:
     python scripts/evaluate_chair.py --num-samples 50
-    python scripts/evaluate_chair.py --models blip2,clip,llava_med
+    python scripts/evaluate_chair.py --models moondream,blip2,clip
 """
 
 import os
@@ -34,6 +34,8 @@ from typing import Set, Tuple, Dict, List
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.evaluation_module.caption_checks import check_captions_or_exit  # noqa: E402
 
 
 # ------------------------------------------------------------------ #
@@ -91,10 +93,34 @@ MEDICAL_OBJECTS: List[str] = sorted(
 #  Medical entity extraction                                          #
 # ------------------------------------------------------------------ #
 
-def extract_medical_findings(text: str) -> Set[str]:
+# Negation cues (NegEx-style). A finding preceded by one of these in the same
+# sentence is reported as ABSENT ("no pleural effusion"), so it is not a finding.
+_NEGATION_RE = re.compile(
+    r"\b(no|not|without|negative for|free of|absence of|absent|resolved|"
+    r"clear of|rule out|ruled out|no evidence of|no signs? of)\b"
+)
+_CLAUSE_BREAK_RE = re.compile(r"[.;:!?]|\bbut\b|\bhowever\b|\bexcept\b")
+
+
+def _is_negated(text_lower: str, start: int, window_words: int = 6) -> bool:
+    """True if a negation cue appears shortly before position *start* in the same clause."""
+    prefix = text_lower[:start]
+    breaks = list(_CLAUSE_BREAK_RE.finditer(prefix))
+    if breaks:
+        prefix = prefix[breaks[-1].end():]
+    words = prefix.split()[-window_words:]
+    return bool(_NEGATION_RE.search(" ".join(words)))
+
+
+def extract_medical_findings(text: str, ignore_negated: bool = True) -> Set[str]:
     """
     Extract canonical medical findings mentioned in *text* by matching
     against the MEDICAL_VOCAB synonym lists.
+
+    With ignore_negated=True (default), negated mentions such as
+    "no pleural effusion" or "without pneumothorax" are NOT counted: radiology
+    reports state the absence of findings constantly, and counting those as
+    findings inflates hallucination/recall numbers.
 
     Returns a set of canonical finding names (the dict keys).
     """
@@ -103,9 +129,13 @@ def extract_medical_findings(text: str) -> Set[str]:
 
     for finding, synonyms in MEDICAL_VOCAB.items():
         for synonym in synonyms:
-            if synonym in text_lower:
+            for m in re.finditer(rf"\b{re.escape(synonym)}\b", text_lower):
+                if ignore_negated and _is_negated(text_lower, m.start()):
+                    continue
                 findings.add(finding)
-                break  # one match per finding is enough
+                break
+            if finding in findings:
+                break  # one positive match per finding is enough
 
     return findings
 
@@ -241,7 +271,7 @@ def main():
         description="Medical-CHAIR Hallucination Evaluation"
     )
     parser.add_argument("--num-samples", type=int, default=50)
-    parser.add_argument("--models", type=str, default="blip2,clip,llava_med")
+    parser.add_argument("--models", type=str, default="moondream,blip2,clip")
     parser.add_argument(
         "--results-dir", type=str,
         default=str(PROJECT_ROOT / "results"),
@@ -272,6 +302,12 @@ def main():
 
         with open(captions_path) as f:
             captions = json.load(f)
+        try:
+            captions = check_captions_or_exit(captions, model_name)
+        except RuntimeError as e:
+            print(f"[SKIP] {e}")
+            all_results[model_name] = {"error": str(e)}
+            continue
 
         print(f"\n{'=' * 60}")
         print(f"  Medical-CHAIR Evaluation: {model_name} "
@@ -344,10 +380,18 @@ def main():
             if k != "hallucination_examples":
                 print(f"    {k}: {v}")
 
-    # Save results
+    # Save results (merge so evaluating one model doesn't erase the others)
     out_path = os.path.join(results_dir, "chair_scores.json")
+    merged: Dict[str, Dict] = {}
+    if os.path.exists(out_path):
+        try:
+            with open(out_path) as f:
+                merged = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            merged = {}
+    merged.update(all_results)
     with open(out_path, "w") as f:
-        json.dump(all_results, f, indent=2, default=str)
+        json.dump(merged, f, indent=2, default=str)
     print(f"\n✅ Medical-CHAIR scores saved to {out_path}")
 
 

@@ -138,6 +138,25 @@ def train(args):
     optimizer = torch.optim.AdamW(model.model.parameters() if model_type == 'llava' else model.parameters(), lr=args.learning_rate)
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
+    def run_validation():
+        """Average loss on the validation split (lower is better)."""
+        net = model.model if model_type == 'llava' else model
+        net.eval()
+        total, n = 0.0, 0
+        with torch.no_grad():
+            for vbatch in val_loader:
+                vbatch = {k: v.to(device) for k, v in vbatch.items()}
+                if model_type == 'llava':
+                    vloss = net(**vbatch, labels=vbatch.get('input_ids', None)).loss
+                else:
+                    vloss = net(**vbatch).loss
+                total += vloss.item()
+                n += 1
+        net.train()
+        return total / max(n, 1)
+
+    best_val = float('inf')
+    history = []
     for epoch in range(args.num_epochs):
         model.model.train() if model_type == 'llava' else model.train()
         total_loss = 0
@@ -156,12 +175,23 @@ def train(args):
             optimizer.zero_grad()
             total_loss += loss.item()
             progress_bar.set_postfix({"loss": f"{loss.item():.4f}"})
-        checkpoint_dir = os.path.join(args.output_dir, f"checkpoint-{epoch+1}")
-        if model_type == 'llava':
-            model.model.save_pretrained(checkpoint_dir)
-        else:
-            model.save_pretrained(checkpoint_dir)
-        print(f"Saved checkpoint to {checkpoint_dir}")
+        val_loss = run_validation()
+        train_loss = total_loss / max(len(train_loader), 1)
+        history.append({"epoch": epoch + 1, "train_loss": train_loss, "val_loss": val_loss})
+        print(f"Epoch {epoch+1}: train loss {train_loss:.4f} | val loss {val_loss:.4f}")
+
+        # Keep only the best checkpoint (previously every epoch was saved: 2.4 GB each)
+        if val_loss < best_val:
+            best_val = val_loss
+            checkpoint_dir = os.path.join(args.output_dir, "best")
+            if model_type == 'llava':
+                model.model.save_pretrained(checkpoint_dir)
+            else:
+                model.save_pretrained(checkpoint_dir)
+            print(f"  New best model saved to {checkpoint_dir}")
+
+        with open(os.path.join(args.output_dir, "training_log.json"), "w") as f:
+            json.dump({"best_val_loss": best_val, "history": history}, f, indent=2)
 
 def main():
     parser = argparse.ArgumentParser(description="Train BLIP-2 or LLaVA for image captioning")

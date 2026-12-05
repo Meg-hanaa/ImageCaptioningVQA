@@ -1,5 +1,9 @@
 import argparse
+import sys
 from pathlib import Path
+
+# allow `python scripts/train.py` from the project root (makes `src` importable)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from typing import Dict, Any, List
 
 import torch

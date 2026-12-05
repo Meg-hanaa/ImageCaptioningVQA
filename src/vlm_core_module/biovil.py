@@ -131,17 +131,35 @@ class BioViLWrapper:
         if image.mode != "RGB":
             image = image.convert("RGB")
 
+        # hi-ml-multimodal's API takes an image *path* (not a PIL image):
+        #   get_similarity_score_from_raw_data(image_path: Path, query_text: str)
+        # Passing `image=` raised "unexpected keyword argument 'image'" for every finding,
+        # so all scores silently became 0.0. Write the image to a temp file once and reuse it.
+        import os
+        import tempfile
+        from pathlib import Path
+
         scores: Dict[str, float] = {}
-        for finding in candidates:
+        fd, tmp_name = tempfile.mkstemp(suffix=".png")
+        os.close(fd)
+        tmp_path = Path(tmp_name)
+        try:
+            image.save(tmp_path)
+            for finding in candidates:
+                try:
+                    score = self._engine.get_similarity_score_from_raw_data(  # type: ignore[union-attr]
+                        image_path=tmp_path,
+                        query_text=finding,
+                    )
+                    scores[finding] = round(float(score), 4)
+                except Exception as e:
+                    logger.warning(f"Could not score finding '{finding}': {e}")
+                    scores[finding] = 0.0
+        finally:
             try:
-                score = self._engine.get_similarity_score_from_raw_data(  # type: ignore[union-attr]
-                    image=image,
-                    query_text=finding,
-                )
-                scores[finding] = round(float(score), 4)
-            except Exception as e:
-                logger.warning(f"Could not score finding '{finding}': {e}")
-                scores[finding] = 0.0
+                tmp_path.unlink()
+            except OSError:
+                pass
 
         return scores
 

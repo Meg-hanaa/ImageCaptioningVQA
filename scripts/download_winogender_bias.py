@@ -375,7 +375,7 @@ def create_synthetic_bias_dataset(bias_dir: Path) -> None:
         "description": "Synthetic dataset for testing gender bias in image captions",
         "total_examples": len(bias_examples["examples"]),
         "bias_types": list(set(ex["bias_type"] for ex in bias_examples["examples"])),
-        "occupations": list(set(ex["occupation"] for ex in bias_examples["examples"]))
+        "occupations": list(set(ex.get("profession", ex.get("occupation", "unknown")) for ex in bias_examples["examples"]))
     }
     
     info_path = bias_dir / "dataset_info.json"

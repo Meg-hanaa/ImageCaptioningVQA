@@ -89,15 +89,21 @@ def main():
         age_bias = bias.get("age_bias", {}).get("age_bias_score", None)
 
         # Display name: make it paper-friendly
+        mitigation_mode = (mitigated_metrics or mitigated_chair or {}).get("mitigation_mode", "oracle")
         display_name = {
             "blip2": "BLIP-2 (Ours)",
             "clip": "CLIP (Ours)",
             "llava_med": "LLaVA-Med",
-            "blip2_mitigated": "BLIP-2 + Mitigation",
+            # files written before the --mode option existed used the reference report (oracle)
+            "blip2_mitigated": ("BLIP-2 + Image-grounded Mitigation" if mitigation_mode == "image"
+                                else "BLIP-2 + Oracle filter (upper bound)"),
         }.get(model, model.upper().replace("_", "-"))
+        if "error" in nlg and len(nlg) <= 2:
+            display_name += " [FAILED - see nlg_metrics.json]"
 
         rows.append({
             "model": model,
+            "is_oracle": model == "blip2_mitigated" and mitigation_mode != "image",
             "display_name": display_name,
             "BLEU_1": nlg.get("BLEU_1"),
             "BLEU_4": nlg.get("BLEU_4"),
@@ -189,8 +195,9 @@ def main():
         f.write("## Key Findings\n\n")
         if rows:
             def best_model(metric, lower_is_better=False):
+                # oracle rows use test labels, so they never count as "best"
                 valid = [(r["display_name"], r[metric])
-                         for r in rows if r[metric] is not None]
+                         for r in rows if r[metric] is not None and not r["is_oracle"]]
                 if not valid:
                     return "N/A"
                 if lower_is_better:

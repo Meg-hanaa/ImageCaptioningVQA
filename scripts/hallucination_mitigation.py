@@ -1,15 +1,26 @@
 """
 Post-Processing Hallucination Mitigation
-Removes hallucinated medical findings from captions using vocabulary
-matching against the ground-truth reference report.
+
+Two modes (--mode):
+
+  image  (default, a fair method)
+      Each positive finding in the generated caption is checked against the
+      IMAGE with BioViL-T (chest X-ray image-text model): the finding is kept
+      only if the image is more similar to "<finding>" than to "no <finding>".
+      Sentences asserting unsupported findings are removed.
+      No ground-truth report is used, so this can be reported as a method.
+
+  oracle (upper bound only)
+      Removes findings that are absent from the ground-truth REFERENCE report of
+      the same test image. The reference is the answer being predicted, so this
+      leaks test labels: report it only as an "oracle upper bound", never as
+      the proposed method ("Ours").
 
 Pipeline:
-  1. Extract medical findings from the generated caption
-  2. Extract medical findings from the reference report
-  3. Identify hallucinated findings (in caption but NOT in reference)
-  4. Remove hallucinated terms from caption text
-  5. Clean grammar and save mitigated captions
-  6. Re-evaluate NLG metrics → "Ours (Full)" row
+  1. Extract (non-negated) medical findings from the generated caption
+  2. Decide which findings are unsupported (image grounding or oracle reference)
+  3. Remove the sentences that assert unsupported findings
+  4. Save mitigated captions and re-evaluate NLG + Medical-CHAIR
 
 NOTE: This does NOT use COCO object detection (Faster R-CNN) because
       COCO classes (person, car, bicycle…) are irrelevant for radiology.
@@ -36,59 +47,74 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from evaluate_chair import (
     MEDICAL_VOCAB,
     extract_medical_findings,
-    extract_medical_objects,
     load_iu_references,
 )
+from src.evaluation_module.caption_checks import check_captions_or_exit
 
 
 # ------------------------------------------------------------------ #
 #  Medical-aware hallucination mitigation                             #
 # ------------------------------------------------------------------ #
 
-def mitigate_hallucinations(caption: str, reference: str) -> str:
+def remove_findings(caption: str, findings: Set[str]) -> str:
+    """Remove every sentence of *caption* that positively asserts one of *findings*.
+
+    Whole sentences are dropped (rather than deleting individual words) so the
+    result stays grammatical: deleting the word "effusion" from
+    "There is a small pleural effusion." would leave "There is a small pleural ."
+    Negated sentences ("No pleural effusion.") are kept: they are not claims of
+    the finding.
     """
-    Remove hallucinated medical findings from *caption* by comparing
-    against the *reference* report.
-
-    Steps:
-      1. Extract canonical findings from both texts
-      2. Hallucinated = in caption but not in reference
-      3. Remove every synonym of each hallucinated finding
-      4. Clean up grammar artefacts
-    """
-    generated_findings = extract_medical_findings(caption)
-    reference_findings = extract_medical_findings(reference)
-
-    # Hallucinated findings = generated but not in reference
-    hallucinated = generated_findings - reference_findings
-
-    if not hallucinated:
-        return caption  # nothing to fix
-
-    # Build a flat set of synonym strings to remove
-    cleaned = caption
-    for finding in hallucinated:
-        if finding in MEDICAL_VOCAB:
-            for synonym in MEDICAL_VOCAB[finding]:
-                # Word-boundary removal (case-insensitive)
-                pattern = rf'\b{re.escape(synonym)}\b'
-                cleaned = re.sub(pattern, '', cleaned, flags=re.IGNORECASE)
-
-    # ---- Grammar clean-up ---- #
-    cleaned = re.sub(r'\s+', ' ', cleaned)             # collapse whitespace
-    cleaned = re.sub(r'\s*,\s*,+', ',', cleaned)       # double commas
-    cleaned = re.sub(r'^\s*,\s*', '', cleaned)          # leading comma
-    cleaned = re.sub(r'\s*,\s*$', '', cleaned)          # trailing comma
-    cleaned = re.sub(r'\s*\.\s*\.+', '.', cleaned)      # double periods
-    cleaned = re.sub(r'^\s*\.\s*', '', cleaned)          # leading period
-    cleaned = re.sub(r'\s([.,!?;])', r'\1', cleaned)    # space before punct
-    cleaned = cleaned.strip()
-
-    # Fallback to original if cleaning was too aggressive
+    if not findings:
+        return caption
+    sentences = re.split(r'(?<=[.!?])\s+', caption.strip())
+    kept = [s for s in sentences if not (extract_medical_findings(s) & findings)]
+    cleaned = " ".join(kept).strip()
+    cleaned = re.sub(r'\s+', ' ', cleaned)
+    # Fallback to original if everything was removed
     if not cleaned or len(cleaned) < 5:
         return caption
-
     return cleaned
+
+
+def mitigate_hallucinations(caption: str, reference: str) -> str:
+    """ORACLE mode: remove findings not present in the ground-truth *reference*.
+
+    Uses test labels - only valid as an upper bound, not as a method.
+    """
+    hallucinated = extract_medical_findings(caption) - extract_medical_findings(reference)
+    return remove_findings(caption, hallucinated)
+
+
+def unsupported_by_image(image, findings: Set[str], biovil) -> Set[str]:
+    """IMAGE mode: findings whose BioViL-T score for "<finding>" is not higher than
+    for "no <finding>" are considered unsupported by the image."""
+    unsupported: Set[str] = set()
+    for finding in findings:
+        phrase = MEDICAL_VOCAB.get(finding, [finding.replace("_", " ")])[0]
+        scores = biovil.score_findings(image, [phrase, f"no {phrase}"])
+        if not scores:
+            continue  # scorer unavailable for this finding -> keep it
+        if scores.get(phrase, 0.0) <= scores.get(f"no {phrase}", 0.0):
+            unsupported.add(finding)
+    return unsupported
+
+
+def mitigate_with_image(caption: str, image_path: str, biovil) -> str:
+    from PIL import Image
+    findings = extract_medical_findings(caption) - {"normal"}
+    if not findings:
+        return caption
+    image = Image.open(image_path).convert("RGB")
+    return remove_findings(caption, unsupported_by_image(image, findings, biovil))
+
+
+def find_image_path(data_dir: str, image_id: str) -> str:
+    for candidate in (os.path.join(data_dir, "images", "images_normalized", image_id),
+                      os.path.join(data_dir, "images", image_id)):
+        if os.path.exists(candidate):
+            return candidate
+    return ""
 
 
 # ------------------------------------------------------------------ #
@@ -102,6 +128,11 @@ def main():
     parser.add_argument(
         "--model", type=str, default="blip2",
         help="Model whose captions to mitigate",
+    )
+    parser.add_argument(
+        "--mode", choices=["image", "oracle"], default="image",
+        help="image = BioViL-T image grounding (fair method, default); "
+             "oracle = uses the ground-truth report (upper bound only, leaks test labels)",
     )
     parser.add_argument(
         "--num-samples", type=int, default=0, help="0 = all"
@@ -126,11 +157,28 @@ def main():
 
     with open(captions_path) as f:
         captions = json.load(f)
+    try:
+        captions = check_captions_or_exit(captions, args.model)
+    except RuntimeError as e:
+        print(f"ERROR: {e}")
+        return
 
     # Load references
     uid_to_ref, fname_to_uid = load_iu_references(args.data_dir)
 
-    print(f"Mitigating hallucinations for {args.model}...")
+    biovil = None
+    if args.mode == "image":
+        from src.vlm_core_module.biovil import BioViLWrapper
+        biovil = BioViLWrapper()
+        if not biovil.is_available():
+            print("ERROR: --mode image needs BioViL-T (pip install hi-ml-multimodal; first run "
+                  f"downloads the weights). Reason: {getattr(biovil, '_failure_reason', '')}")
+            return
+    else:
+        print("WARNING: --mode oracle uses the ground-truth reports of the test images. "
+              "Report the result only as an oracle upper bound, not as your method.")
+
+    print(f"Mitigating hallucinations for {args.model} (mode={args.mode})...")
     print(f"  {len(captions)} captions to process")
 
     mitigated_captions: Dict[str, str] = {}
@@ -143,10 +191,11 @@ def main():
         uid = fname_to_uid.get(image_id, "")
         reference = uid_to_ref.get(uid, "")
 
-        if reference:
-            cleaned = mitigate_hallucinations(caption, reference)
+        if args.mode == "oracle":
+            cleaned = mitigate_hallucinations(caption, reference) if reference else caption
         else:
-            cleaned = caption  # no reference → keep original
+            img_path = find_image_path(args.data_dir, image_id)
+            cleaned = mitigate_with_image(caption, img_path, biovil) if img_path else caption
 
         mitigated_captions[image_id] = cleaned
         if cleaned != caption:
@@ -176,6 +225,8 @@ def main():
 
     if predictions and references:
         metrics = evaluator.evaluate_medical(predictions, references)
+        metrics["mitigation_mode"] = args.mode
+        metrics["num_samples"] = len(predictions)
         print(f"\n  Mitigated NLG Metrics:")
         for k, v in metrics.items():
             print(f"    {k}: {v}")
@@ -191,7 +242,6 @@ def main():
     # ---- Re-evaluate Medical-CHAIR on mitigated captions ---- #
     print("\nRe-evaluating Medical-CHAIR on mitigated captions...")
     from evaluate_chair import calculate_medical_chair
-    import numpy as np
 
     chair_i_scores = []
     chair_s_scores = []
@@ -209,6 +259,7 @@ def main():
         "Medical_CHAIR_I": round(sum(chair_i_scores) / n, 4),
         "Medical_CHAIR_S": round(sum(chair_s_scores) / n, 4),
         "num_samples": len(chair_i_scores),
+        "mitigation_mode": args.mode,
     }
     print(f"\n  Mitigated CHAIR Scores:")
     for k, v in mitigated_chair.items():

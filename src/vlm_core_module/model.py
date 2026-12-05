@@ -26,25 +26,25 @@ class VLMModel:
         # Temporarily disable hallucination mitigation for faster startup
         # TODO: Re-enable with lazy loading and fix CLIP token length issue
         self._mitigator: Optional[AdvancedHallucinationMitigator] = None
-        # self._mitigator: Optional[AdvancedHallucinationMitigator] = (
-        #     AdvancedHallucinationMitigator(
-        #         clip_model=self._cfg.get("clip", {}).get(
-        #             "model_name", "openai/clip-vit-base-patch32"
-        #         ),
-        #         device=self.device,
-        #         abstention_threshold=abstention_threshold,
-        #         knowledge_base_path=self._cfg.get("knowledge", {}).get("path"),
-        #     )
-        #     if mitigation_enabled
-        #     else None
-        # )
+        self._mitigator: Optional[AdvancedHallucinationMitigator] = (
+            AdvancedHallucinationMitigator(
+                clip_model=self._cfg.get("clip", {}).get(
+                     "model_name", "openai/clip-vit-base-patch32"
+                ),
+                device=self.device,
+                abstention_threshold=abstention_threshold,
+                knowledge_base_path=self._cfg.get("knowledge", {}).get("path"),
+            )
+        if mitigation_enabled
+        else None
+        )
 
     def generate_caption(
         self,
         image: Image.Image,
         context: Optional[str] = None,
         max_new_tokens: int = 100,
-        num_beams: int = 3,
+        num_beams: int = 1,
         temperature: float = 0.7,
         top_p: float = 0.9,
     ) -> str:
@@ -78,7 +78,7 @@ class VLMModel:
         question: str,
         context: Optional[str] = None,
         max_new_tokens: int = 100,
-        num_beams: int = 3,
+        num_beams: int = 1,
         temperature: float = 0.7,
         top_p: float = 0.9,
     ) -> str:
@@ -119,3 +119,12 @@ class VLMModel:
     def get_model_info(self) -> dict:
         """Get information about available models"""
         return self._model_selector.get_model_info()
+
+    def generate_full_report(self, image, **kwargs) -> str:
+        """
+        Two-stage clinical radiology report:
+          1. BioViL-T identifies the most likely chest findings
+          2. BLIP-2 writes a formal report conditioned on those findings
+        Falls back to BLIP-2 with the medical prompt if BioViL-T is unavailable.
+        """
+        return self._model_selector.generate_full_report(image, **kwargs)

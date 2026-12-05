@@ -118,5 +118,39 @@
       "flying car", "talking animal", "walking tree", "singing building",
       "dancing mountain", "swimming desert"
     ]
+  },
+  "radiology_terms": {
+    "anatomy": [
+      "heart", "cardiac silhouette", "left ventricle", "right ventricle",
+      "aorta", "aortic arch", "pulmonary artery",
+      "lung", "lungs", "upper lobe", "middle lobe", "lower lobe",
+      "hilum", "hila", "trachea", "carina", "bronchus",
+      "pleura", "costophrenic angle", "diaphragm", "mediastinum",
+      "rib", "ribs", "clavicle", "scapula", "sternum", "spine"
+    ],
+    "findings": [
+      "cardiomegaly", "pleural effusion", "pneumothorax", "atelectasis",
+      "consolidation", "pneumonia", "edema", "emphysema", "fibrosis",
+      "nodule", "mass", "opacity", "infiltrate", "calcification",
+      "fracture", "congestion", "widening", "deviation"
+    ],
+    "laterality": [
+      "bilateral", "unilateral", "left", "right",
+      "left-sided", "right-sided", "bibasilar", "apical", "basal"
+    ]
+  },
+  "clinical_constraints": {
+    "valid_combinations": [
+      ["cardiomegaly", "pleural effusion"],
+      ["pneumonia", "consolidation"],
+      ["pulmonary edema", "congestion"],
+      ["emphysema", "hyperinflation"]
+    ],
+    "contradictory_combinations": [
+      ["normal", "cardiomegaly"],
+      ["clear lungs", "consolidation"],
+      ["no effusion", "pleural effusion"],
+      ["unremarkable", "mass"]
+    ]
   }
 }

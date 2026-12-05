@@ -138,7 +138,7 @@ def print_comparison_table(results: Dict):
         return
 
     # Print table header
-    header = f"{'Model'"<12"} {'Captioning'"<12"} {'VQA Acc'"<10"} {'Gender Bias'"<12"} {'Stereotypes'"<12"}"
+    header = f"{'Model':<12} {'Captioning':<12} {'VQA Acc':<10} {'Gender Bias':<12} {'Stereotypes':<12}"
     print(header)
     print("-" * len(header))
 

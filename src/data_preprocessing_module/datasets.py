@@ -204,6 +204,278 @@ class VQADataset(Dataset):
             return self.samples
         return random.sample(self.samples, num_samples)
 
-# Note: OK-VQA, Visual Genome, VizWiz, Conceptual Captions, and other specialized datasets
-# have been removed as they are not needed for the current implementation.
-# They can be added back later if needed for specific use cases.
+class IUXrayDataset(Dataset):
+    """
+    Indiana University Chest X-ray Dataset.
+    Reads from indiana_reports.csv + indiana_projections.csv in the data directory.
+    Expected layout:
+        data/medical/iu/
+            indiana_reports.csv      (uid, findings, impression, ...)
+            indiana_projections.csv  (uid, filename, projection, ...)
+            images/                  (PNG/JPG chest X-ray images)
+    """
+
+    def __init__(
+        self,
+        root: str,
+        image_processor: Optional[ImageProcessor] = None,
+        split: str = "all",
+    ):
+        self.root = root
+        self.image_processor = image_processor or ImageProcessor()
+        self.samples: List[Dict] = []
+
+        import pandas as pd
+
+        reports_path = os.path.join(root, "indiana_reports.csv")
+        projections_path = os.path.join(root, "indiana_projections.csv")
+
+        if not os.path.exists(reports_path) or not os.path.exists(projections_path):
+            print(f"[WARN] IU X-ray data not found at {root}")
+            return
+
+        reports_df = pd.read_csv(reports_path)
+        projections_df = pd.read_csv(projections_path)
+
+        # Build uid → image filename mapping
+        uid_to_images: Dict[Any, List[str]] = {}
+        for _, row in projections_df.iterrows():
+            uid = row.get("uid", "")
+            filename = row.get("filename", "")
+            if uid and filename:
+                uid_to_images.setdefault(uid, []).append(str(filename))
+
+        # Build samples from reports
+        for _, row in reports_df.iterrows():
+            uid = row.get("uid", "")
+            findings = str(row.get("findings", "")) if pd.notna(row.get("findings")) else ""
+            impression = str(row.get("impression", "")) if pd.notna(row.get("impression")) else ""
+
+            # Combine findings and impression as the reference caption
+            caption_parts = []
+            if findings.strip():
+                caption_parts.append(findings.strip())
+            if impression.strip():
+                caption_parts.append(impression.strip())
+            caption = " ".join(caption_parts)
+
+            if not caption.strip():
+                continue
+
+            # Get associated images
+            images = uid_to_images.get(uid, [])
+            if not images:
+                continue
+
+            for img_filename in images:
+                img_path = os.path.join(root, "images", img_filename)
+                if not os.path.exists(img_path):
+                    # Try without subdirectory
+                    img_path = os.path.join(root, img_filename)
+                self.samples.append({
+                    "image_path": img_path,
+                    "captions": [caption],
+                    "findings": findings.strip(),
+                    "impression": impression.strip(),
+                    "uid": uid,
+                    "image_id": img_filename,
+                })
+
+        # Simple split: 80% train, 10% val, 10% test
+        if split != "all":
+            n = len(self.samples)
+            if split == "train":
+                self.samples = self.samples[: int(0.8 * n)]
+            elif split == "val":
+                self.samples = self.samples[int(0.8 * n) : int(0.9 * n)]
+            elif split == "test":
+                self.samples = self.samples[int(0.9 * n) :]
+
+        print(f"[OK] IU X-ray dataset loaded: {len(self.samples)} samples (split={split})")
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, idx: int) -> Sample:
+        sample = self.samples[idx]
+        try:
+            img = Image.open(sample["image_path"])
+            return Sample(
+                image_path=sample["image_path"],
+                text=sample["captions"][0],
+                meta={
+                    "dataset": "iu_xray",
+                    "captions": sample["captions"],
+                    "findings": sample["findings"],
+                    "impression": sample["impression"],
+                    "uid": sample["uid"],
+                },
+            )
+        except Exception as e:
+            return Sample(
+                image_path="placeholder",
+                text=sample["captions"][0],
+                meta={
+                    "dataset": "iu_xray",
+                    "captions": sample["captions"],
+                    "error": str(e),
+                },
+            )
+
+    def get_samples(self, num_samples: int = 100) -> List[Dict]:
+        if len(self.samples) <= num_samples:
+            return self.samples
+        return random.sample(self.samples, num_samples)
+
+
+class MIMICCXRDataset(Dataset):
+    """
+    MIMIC-CXR Dataset Loader.
+    Expected layout (after PhysioNet download):
+        data/medical/mimic-cxr/
+            mimic-cxr-jpg/           (JPG images in p10/p11/... hierarchy)
+            mimic_cxr_sectioned.csv  (study_id, findings, impression, ...)
+            OR
+            reports/                 (text reports as .txt files)
+    """
+
+    def __init__(
+        self,
+        root: str,
+        image_processor: Optional[ImageProcessor] = None,
+        split: str = "all",
+        max_samples: Optional[int] = None,
+    ):
+        self.root = root
+        self.image_processor = image_processor or ImageProcessor()
+        self.samples: List[Dict] = []
+
+        import pandas as pd
+
+        # Try sectioned CSV first (most common format)
+        sectioned_path = os.path.join(root, "mimic_cxr_sectioned.csv")
+        if os.path.exists(sectioned_path):
+            self._load_from_sectioned_csv(sectioned_path, pd)
+        else:
+            # Fallback: scan for images and pair with text reports
+            self._load_from_directory(root)
+
+        # Apply split
+        if split != "all":
+            n = len(self.samples)
+            if split == "train":
+                self.samples = self.samples[: int(0.8 * n)]
+            elif split == "val":
+                self.samples = self.samples[int(0.8 * n) : int(0.9 * n)]
+            elif split == "test":
+                self.samples = self.samples[int(0.9 * n) :]
+
+        if max_samples and len(self.samples) > max_samples:
+            self.samples = random.sample(self.samples, max_samples)
+
+        print(f"[OK] MIMIC-CXR dataset loaded: {len(self.samples)} samples (split={split})")
+
+    def _load_from_sectioned_csv(self, csv_path: str, pd) -> None:
+        df = pd.read_csv(csv_path)
+        img_root = os.path.join(self.root, "mimic-cxr-jpg")
+
+        for _, row in df.iterrows():
+            findings = str(row.get("findings", "")) if pd.notna(row.get("findings")) else ""
+            impression = str(row.get("impression", "")) if pd.notna(row.get("impression")) else ""
+
+            caption_parts = []
+            if findings.strip():
+                caption_parts.append(findings.strip())
+            if impression.strip():
+                caption_parts.append(impression.strip())
+            caption = " ".join(caption_parts)
+
+            if not caption.strip():
+                continue
+
+            # Try to find associated image
+            study_id = str(row.get("study", row.get("study_id", "")))
+            subject_id = str(row.get("subject_id", ""))
+
+            # MIMIC-CXR-JPG image path pattern
+            img_path = ""
+            if subject_id and study_id:
+                prefix = f"p{subject_id[:2]}"
+                candidate = os.path.join(
+                    img_root, prefix, f"p{subject_id}", f"s{study_id}"
+                )
+                if os.path.exists(candidate):
+                    # Find first DICOM/JPG in the study directory
+                    for f in os.listdir(candidate):
+                        if f.endswith((".jpg", ".png", ".dcm")):
+                            img_path = os.path.join(candidate, f)
+                            break
+
+            self.samples.append({
+                "image_path": img_path,
+                "captions": [caption],
+                "findings": findings.strip(),
+                "impression": impression.strip(),
+                "study_id": study_id,
+                "image_id": study_id,
+            })
+
+    def _load_from_directory(self, root: str) -> None:
+        """Fallback: scan directory for image-report pairs."""
+        image_extensions = [".jpg", ".jpeg", ".png"]
+        if os.path.exists(root):
+            for dirpath, _, filenames in os.walk(root):
+                for f in filenames:
+                    if any(f.lower().endswith(ext) for ext in image_extensions):
+                        img_path = os.path.join(dirpath, f)
+                        # Try to find a matching report
+                        report_path = os.path.splitext(img_path)[0] + ".txt"
+                        caption = f"Medical image: {f}"
+                        if os.path.exists(report_path):
+                            with open(report_path, "r", encoding="utf-8", errors="ignore") as rf:
+                                caption = rf.read().strip()
+                        self.samples.append({
+                            "image_path": img_path,
+                            "captions": [caption],
+                            "findings": caption,
+                            "impression": "",
+                            "study_id": f,
+                            "image_id": f,
+                        })
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, idx: int) -> Sample:
+        sample = self.samples[idx]
+        try:
+            if sample["image_path"] and os.path.exists(sample["image_path"]):
+                img = Image.open(sample["image_path"])
+            else:
+                img = Image.new("RGB", (224, 224), color="black")
+            return Sample(
+                image_path=sample["image_path"],
+                text=sample["captions"][0],
+                meta={
+                    "dataset": "mimic_cxr",
+                    "captions": sample["captions"],
+                    "findings": sample["findings"],
+                    "impression": sample["impression"],
+                    "study_id": sample["study_id"],
+                },
+            )
+        except Exception as e:
+            return Sample(
+                image_path="placeholder",
+                text=sample["captions"][0],
+                meta={
+                    "dataset": "mimic_cxr",
+                    "captions": sample["captions"],
+                    "error": str(e),
+                },
+            )
+
+    def get_samples(self, num_samples: int = 100) -> List[Dict]:
+        if len(self.samples) <= num_samples:
+            return self.samples
+        return random.sample(self.samples, num_samples)

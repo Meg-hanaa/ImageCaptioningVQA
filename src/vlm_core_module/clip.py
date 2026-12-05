@@ -71,6 +71,10 @@ class CLIPWrapper:
 
             # Step 1: Coarse domain detection with more specific prompts
             domain_prompts = [
+                "a medical x-ray image",
+                "a chest x-ray",
+                "an mri scan",
+                "a medical scan",
                 "a person walking",
                 "a person sitting",
                 "a cyclist riding a bicycle",
@@ -107,6 +111,32 @@ class CLIPWrapper:
                 return score is not None and score >= thr
 
             # Step 2: Domain-specific composition
+            if "x-ray" in best_domain or "medical" in best_domain or "scan" in best_domain:
+                scan_types = [
+                    "a chest x-ray",
+                    "a dental x-ray",
+                    "a bone x-ray",
+                    "an mri scan",
+                    "a ct scan",
+                ]
+                views = [
+                    "in frontal view",
+                    "in lateral view",
+                    "showing the spine",
+                    "showing ribs",
+                    "showing lungs",
+                ]
+
+                best_scan, sc_scan = self._best_match(image_features, scan_types, clip)
+                best_view, sc_view = self._best_match(image_features, views, clip)
+
+                parts: List[str] = [best_scan if include(sc_scan, 0.20) else "a medical image"]
+                if include(sc_view, 0.18):
+                    parts.append(best_view)
+
+                caption = ", ".join(parts)
+                return caption[0].upper() + caption[1:]
+
             if "cake" in best_domain or "dessert" in best_domain or "food" in best_domain:
                 # Cake/dessert template
                 tiers = [
@@ -313,6 +343,73 @@ class CLIPWrapper:
 
         except Exception as e:
             return f"An image (CLIP error: {e})"
+
+    # ------------------------------------------------------------------ #
+    #  Medical (chest X-ray) report retrieval                              #
+    # ------------------------------------------------------------------ #
+    # One group per anatomical area; CLIP picks the best-matching sentence in each
+    # group, giving a structured report in the style of the IU X-ray reports.
+    # (generate_caption() first guesses a *general* scene domain, so chest X-rays
+    # could end up described as "a person with a backpack".)
+    MEDICAL_SENTENCE_GROUPS = {
+        "heart": [
+            "the heart size is normal.",
+            "the heart is mildly enlarged.",
+            "cardiomegaly is present.",
+        ],
+        "mediastinum": [
+            "the mediastinal contours are normal.",
+            "the mediastinum is widened.",
+            "the aorta is tortuous.",
+        ],
+        "lungs": [
+            "the lungs are clear.",
+            "there is a focal airspace opacity.",
+            "there are bibasilar opacities consistent with atelectasis.",
+            "there is diffuse interstitial opacity.",
+            "the lungs are hyperexpanded.",
+            "there is a nodular opacity in the lung.",
+        ],
+        "pleura": [
+            "no pleural effusion.",
+            "there is a small pleural effusion.",
+            "there are bilateral pleural effusions.",
+        ],
+        "pneumothorax": [
+            "no pneumothorax.",
+            "there is a pneumothorax.",
+        ],
+        "bones": [
+            "the osseous structures are intact.",
+            "there are degenerative changes of the thoracic spine.",
+            "there is an old rib fracture.",
+        ],
+        "impression": [
+            "no acute cardiopulmonary abnormality.",
+            "no acute cardiopulmonary disease.",
+            "findings concerning for pneumonia.",
+            "findings consistent with congestive heart failure.",
+            "chronic obstructive pulmonary disease.",
+        ],
+    }
+
+    def generate_medical_caption(self, image: Image.Image) -> str:
+        """Retrieval-style chest X-ray report: best CLIP match per anatomical group."""
+        if not self.available:
+            return "[CLIP not available]"
+        import clip
+        import torch
+
+        image_input = self.preprocess(image.convert("RGB")).unsqueeze(0).to(self.device)
+        with torch.no_grad():
+            image_features = self.model.encode_image(image_input)
+        image_features = image_features / image_features.norm(dim=-1, keepdim=True)
+
+        sentences = []
+        for group in self.MEDICAL_SENTENCE_GROUPS.values():
+            best, _ = self._best_match(image_features, group, clip)
+            sentences.append(best)
+        return " ".join(sentences)
 
     def answer_question(self, image: Image.Image, question: str) -> str:
         """Answer question using CLIP zero-shot classification"""

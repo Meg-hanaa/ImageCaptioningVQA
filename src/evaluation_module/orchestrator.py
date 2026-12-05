@@ -1,61 +1,80 @@
-﻿# Evaluation orchestrator stub
+# Evaluation orchestrator – integrates NLG metrics, bias, and hallucination evaluation
 
-from typing import Dict, List
-
-def _bleu_1(reference: str, hypothesis: str) -> float:
-    ref_tokens = reference.lower().split()
-    hyp_tokens = hypothesis.lower().split()
-    if not hyp_tokens:
-        return 0.0
-    ref_counts = {}
-    for t in ref_tokens:
-        ref_counts[t] = ref_counts.get(t, 0) + 1
-    match = 0
-    for t in hyp_tokens:
-        if ref_counts.get(t, 0) > 0:
-            match += 1
-            ref_counts[t] -= 1
-    return match / max(1, len(hyp_tokens))
+from typing import Dict, List, Any, Optional
+from .nlg_metrics import NLGMetricsEvaluator
 
 
 class Evaluator:
     def __init__(self):
-        pass
+        self.nlg_evaluator = NLGMetricsEvaluator()
 
-    def summarize(self, results: List[Dict]) -> Dict:
-        caption_refs = []
-        caption_hyps = []
+    def summarize(self, results: List[Dict]) -> Dict[str, Any]:
+        """Summarise a list of per-sample result dicts into aggregate metrics."""
+        caption_preds: List[str] = []
+        caption_refs: List[List[str]] = []
         vqa_correct = 0
         vqa_total = 0
         hallucination_flags = 0
+
         for r in results:
             if r.get("task") == "caption":
-                if r.get("reference") and r.get("prediction"):
-                    caption_refs.append(r["reference"]) 
-                    caption_hyps.append(r["prediction"]) 
+                pred = r.get("prediction", "")
+                ref = r.get("reference")
+                if pred and ref:
+                    caption_preds.append(pred)
+                    # Accept both str and list[str] as reference
+                    if isinstance(ref, list):
+                        caption_refs.append(ref)
+                    else:
+                        caption_refs.append([ref])
             if r.get("task") == "vqa":
                 vqa_total += 1
-                vqa_correct += int(str(r.get("prediction", "")).strip().lower() == str(r.get("answer", "")).strip().lower())
+                vqa_correct += int(
+                    str(r.get("prediction", "")).strip().lower()
+                    == str(r.get("answer", "")).strip().lower()
+                )
             if r.get("hallucination", {}).get("should_abstain"):
                 hallucination_flags += 1
 
-        bleu_scores = []
-        for ref, hyp in zip(caption_refs, caption_hyps):
-            bleu_scores.append(_bleu_1(ref, hyp))
+        # NLG metrics
+        nlg_scores: Dict[str, Any] = {}
+        if caption_preds and caption_refs:
+            nlg_scores = self.nlg_evaluator.evaluate(caption_preds, caption_refs)
 
         return {
             "caption": {
-                "bleu1_mean": sum(bleu_scores) / max(1, len(bleu_scores)),
-                "count": len(bleu_scores),
+                **nlg_scores,
+                "count": len(caption_preds),
             },
             "vqa": {
                 "accuracy": (vqa_correct / vqa_total) if vqa_total else 0.0,
                 "count": vqa_total,
             },
-            "bias": {},
-            "detail": {},
-            "robustness": {},
             "hallucination": {
                 "abstentions": hallucination_flags,
             },
         }
+
+    def summarize_medical(self, results: List[Dict]) -> Dict[str, Any]:
+        """Summarise with medical-specific clinical accuracy metrics."""
+        caption_preds: List[str] = []
+        caption_refs: List[List[str]] = []
+
+        for r in results:
+            if r.get("task") == "caption":
+                pred = r.get("prediction", "")
+                ref = r.get("reference")
+                if pred and ref:
+                    caption_preds.append(pred)
+                    caption_refs.append(ref if isinstance(ref, list) else [ref])
+
+        medical_scores: Dict[str, Any] = {}
+        if caption_preds and caption_refs:
+            medical_scores = self.nlg_evaluator.evaluate_medical(
+                caption_preds, caption_refs
+            )
+
+        base = self.summarize(results)
+        base["caption"].update(medical_scores)
+        return base
+

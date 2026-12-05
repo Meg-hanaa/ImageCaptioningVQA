@@ -6,6 +6,7 @@ from pathlib import Path
 import torch
 from torch import nn
 from torch.optim import AdamW
+from torch.optim.lr_scheduler import LRScheduler
 from torch.utils.data import DataLoader
 
 
@@ -30,7 +31,7 @@ class Trainer:
         self.use_amp = use_amp
         self.scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
 
-    def train_epoch(self, dataloader: DataLoader, max_steps: Optional[int] = None, scheduler: Optional[torch.optim.lr_scheduler._LRScheduler] = None) -> Dict[str, Any]:
+    def train_epoch(self, dataloader: DataLoader, max_steps: Optional[int] = None, scheduler: Optional[LRScheduler] = None) -> Dict[str, Any]:
         self.model.train()
         losses = []
         for batch in dataloader:
@@ -91,7 +92,8 @@ class SchedulerFactory:
             if current_step < warmup_steps:
                 return float(current_step) / float(max(1, warmup_steps))
             progress = float(current_step - warmup_steps) / float(max(1, total_steps - warmup_steps))
-            return max(0.0, 0.5 * (1.0 + torch.cos(torch.tensor(progress * 3.1415926535))))
+            cosine_value = 0.5 * (1.0 + torch.cos(torch.tensor(progress * 3.1415926535)))
+            return max(0.0, float(cosine_value))
 
         return LambdaLR(optimizer, lr_lambda)
 

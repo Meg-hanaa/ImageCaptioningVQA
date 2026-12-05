@@ -48,7 +48,7 @@ class PerformanceOptimizer:
     
     def optimize_inference(self, model_name: str) -> Dict[str, Any]:
         """Apply optimizations for faster inference."""
-        optimizations = {
+        optimizations: Dict[str, Any] = {
             'do_sample': False,  # Use greedy decoding for speed
             'early_stopping': True,
             'use_cache': True,
@@ -112,9 +112,9 @@ class PerformanceOptimizer:
             except Exception as e:
                 logger.warning(f"Could not clear GPU cache: {e}")
     
-    def get_performance_tips(self, model_name: str) -> Dict[str, str]:
+    def get_performance_tips(self, model_name: str) -> Dict[str, list[str]]:
         """Get performance tips for specific models."""
-        tips = {
+        tips: Dict[str, list[str]] = {
             'general': [
                 "Use GPU when available for 3-10x speedup",
                 "Models are cached after first load - subsequent calls are faster",
@@ -162,6 +162,6 @@ def optimize_memory_usage():
     """Optimize memory usage."""
     performance_optimizer.optimize_memory_usage()
 
-def get_performance_tips(model_name: str) -> Dict[str, str]:
+def get_performance_tips(model_name: str) -> Dict[str, list[str]]:
     """Get performance tips for a model."""
     return performance_optimizer.get_performance_tips(model_name)
